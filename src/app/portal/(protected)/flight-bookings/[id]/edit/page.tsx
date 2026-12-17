@@ -5,7 +5,7 @@ import { useRouter, useParams } from "next/navigation";
 import GlobalHeaderFields from "@/src/components/booking/GlobalHeaderFields";
 import PricingFooterFields from "@/src/components/booking/PricingFooterFields";
 import PaymentHistorySection from "@/src/components/booking/PaymentHistorySection";
-import FlightSegmentFields from "@/src/components/booking/FlightSegmentFields";
+import VendorSelect from "@/src/components/booking/VendorSelect";
 import Spinner from "@/src/components/ui/Spinner";
 import {
   emptyGlobalHeader,
@@ -13,18 +13,14 @@ import {
   GlobalHeaderData,
   FooterData,
 } from "@/src/lib/sharedBookingFields";
-import { FlightRow, emptyFlightRow, TRAVEL_CLASSES } from "@/src/lib/flightBookingTypes";
-import { calculateFlightSegmentTotals, sumLineItems, calculateFooterTotals } from "@/src/lib/pricingCalculations";
+import { TransportRow, emptyTransportRow } from "@/src/lib/transportBookingTypes";
+import { sumLineItems, calculateFooterTotals } from "@/src/lib/pricingCalculations";
 
-function toLocalInput(iso: string | null) {
-  if (!iso) return "";
-  const d = new Date(iso);
-  if (isNaN(d.getTime())) return "";
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-}
+const inputClass =
+  "w-full rounded-lg border border-gray-200 px-3.5 py-2.5 text-sm focus:outline-none transition-colors";
+const labelClass = "block text-xs font-semibold uppercase tracking-wide text-gray-500 mb-1.5";
 
-export default function EditFlightBookingPage() {
+export default function EditTransportBookingPage() {
   const router = useRouter();
   const params = useParams();
   const id = params.id as string;
@@ -32,7 +28,7 @@ export default function EditFlightBookingPage() {
   const [header, setHeader] = useState<GlobalHeaderData>(emptyGlobalHeader);
   const [footer, setFooter] = useState<FooterData>(emptyFooterData);
   const [showBreakdown, setShowBreakdown] = useState(false);
-  const [segments, setSegments] = useState<FlightRow[]>([]);
+  const [segments, setSegments] = useState<TransportRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
@@ -40,7 +36,7 @@ export default function EditFlightBookingPage() {
   useEffect(() => {
     async function loadBooking() {
       try {
-        const res = await fetch(`/api/flight-bookings/${id}`);
+        const res = await fetch(`/api/transport-bookings/${id}`);
         if (!res.ok) throw new Error("Failed to load");
         const data = await res.json();
 
@@ -63,27 +59,14 @@ export default function EditFlightBookingPage() {
           data.segments.map((s: any) => ({
             id: s.id,
             vendorId: s.vendorId || "",
-            airline: s.airline,
-            flightNo: s.flightNo,
-            pnr: s.pnr || "",
-            departureAirport: s.departureAirport,
-            arrivalAirport: s.arrivalAirport,
-            departureDateTime: toLocalInput(s.departureDateTime),
-            arrivalDateTime: toLocalInput(s.arrivalDateTime),
-            travelClass: s.travelClass || TRAVEL_CLASSES[0],
-            adults: s.adults,
-            children: s.children,
-            infants: s.infants,
-            baggage: s.baggage || "",
-            passengerNames: s.passengerNames
-              ? s.passengerNames.split("\n").filter(Boolean)
-              : [""],
-            adultBuyingPricePerLeg: s.adultBuyingPricePerLeg,
-            adultSellingPricePerLeg: s.adultSellingPricePerLeg,
-            childBuyingPricePerLeg: s.childBuyingPricePerLeg,
-            childSellingPricePerLeg: s.childSellingPricePerLeg,
-            infantBuyingPricePerLeg: s.infantBuyingPricePerLeg,
-            infantSellingPricePerLeg: s.infantSellingPricePerLeg,
+            vehicle: s.vehicle,
+            sector: s.sector,
+            pickupDate: s.pickupDate ? s.pickupDate.slice(0, 10) : "",
+            pickupTime: s.pickupTime || "",
+            qty: s.qty,
+            driverContact: s.driverContact || "",
+            buyingCost: s.buyingCost,
+            sellingPrice: s.sellingPrice,
           }))
         );
       } catch (err) {
@@ -96,21 +79,18 @@ export default function EditFlightBookingPage() {
     loadBooking();
   }, [id]);
 
-  function updateRow(rowId: string, field: keyof FlightRow, value: any) {
+  function updateRow(rowId: string, field: keyof TransportRow, value: string | number) {
     setSegments((rows) => rows.map((row) => (row.id === rowId ? { ...row, [field]: value } : row)));
   }
   function addRow() {
-    setSegments((rows) => [...rows, emptyFlightRow()]);
+    setSegments((rows) => [...rows, emptyTransportRow()]);
   }
   function removeRow(rowId: string) {
     setSegments((rows) => (rows.length > 1 ? rows.filter((row) => row.id !== rowId) : rows));
   }
 
   const { grossBuying, grossSelling } = sumLineItems(
-    segments.map((row) => {
-      const t = calculateFlightSegmentTotals(row);
-      return { buyingCost: t.buyingTotal, sellingPrice: t.sellingTotal };
-    })
+    segments.map((row) => ({ buyingCost: row.buyingCost, sellingPrice: row.sellingPrice }))
   );
   const totals = calculateFooterTotals({
     grossBuying,
@@ -124,7 +104,7 @@ export default function EditFlightBookingPage() {
     setError("");
     setSaving(true);
     try {
-      const res = await fetch(`/api/flight-bookings/${id}`, {
+      const res = await fetch(`/api/transport-bookings/${id}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ ...header, ...footer, showBreakdown, segments }),
@@ -133,7 +113,7 @@ export default function EditFlightBookingPage() {
         const errorData = await res.json().catch(() => ({}));
         throw new Error(errorData.error || "Server rejected the update");
       }
-      router.push("/portal/flight-bookings/manage");
+      router.push("/portal/transport-bookings/manage");
     } catch (err: any) {
       console.error(err);
       setError(err.message || "Could not save changes. Please check the fields and try again.");
@@ -146,7 +126,7 @@ export default function EditFlightBookingPage() {
 
   return (
     <div className="max-w-full mx-auto p-4 md:p-6">
-      <h1 className="text-2xl font-bold mb-6 text-[#121212]">Edit Flight Booking</h1>
+      <h1 className="text-2xl font-bold mb-6 text-[#121212]">Edit Transport Booking</h1>
 
       <form onSubmit={handleSubmit} className="space-y-5">
         <GlobalHeaderFields
@@ -156,19 +136,114 @@ export default function EditFlightBookingPage() {
 
         <section className="bg-white rounded-2xl shadow-sm border border-gray-100 p-5">
           <h2 className="text-xs font-bold uppercase tracking-widest mb-4" style={{ color: "var(--agency-color)" }}>
-            Flights
+            Transfers
           </h2>
 
           <div className="space-y-4">
             {segments.map((row, index) => (
-              <FlightSegmentFields
-                key={row.id}
-                row={row}
-                index={index}
-                currency={header.currency}
-                onChange={(field, value) => updateRow(row.id, field, value)}
-                onRemove={() => removeRow(row.id)}
-              />
+              <div key={row.id} className="rounded-xl border border-gray-100 bg-gray-50/60 p-4">
+                <div className="flex justify-between items-center mb-3">
+                  <span className="text-sm font-semibold text-[#121212]">Transfer {index + 1}</span>
+                  <button
+                    type="button"
+                    className="text-xs font-semibold text-red-500 hover:text-red-700 transition-colors"
+                    onClick={() => removeRow(row.id)}
+                  >
+                    Remove
+                  </button>
+                </div>
+
+                <div className="mb-3">
+                  <label className={labelClass}>Vendor (who we booked this transport from)</label>
+                  <VendorSelect value={row.vendorId} onChange={(v) => updateRow(row.id, "vendorId", v)} />
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className={labelClass}>Vehicle</label>
+                    <input
+                      type="text"
+                      className={inputClass}
+                      placeholder="e.g. Hiace, Camry, Coaster"
+                      value={row.vehicle}
+                      onChange={(e) => updateRow(row.id, "vehicle", e.target.value)}
+                      required
+                    />
+                  </div>
+                  <div>
+                    <label className={labelClass}>Sector</label>
+                    <input
+                      type="text"
+                      className={inputClass}
+                      placeholder="e.g. Jeddah to Makkah"
+                      value={row.sector}
+                      onChange={(e) => updateRow(row.id, "sector", e.target.value)}
+                      required
+                    />
+                  </div>
+                  <div>
+                    <label className={labelClass}>Pickup Date</label>
+                    <input
+                      type="date"
+                      className={inputClass}
+                      value={row.pickupDate}
+                      onChange={(e) => updateRow(row.id, "pickupDate", e.target.value)}
+                      required
+                    />
+                  </div>
+                  <div>
+                    <label className={labelClass}>Pickup Time</label>
+                    <input
+                      type="time"
+                      className={inputClass}
+                      value={row.pickupTime}
+                      onChange={(e) => updateRow(row.id, "pickupTime", e.target.value)}
+                    />
+                  </div>
+                  <div>
+                    <label className={labelClass}>Quantity</label>
+                    <input
+                      type="number"
+                      min="1"
+                      className={inputClass}
+                      value={row.qty}
+                      onChange={(e) => updateRow(row.id, "qty", parseInt(e.target.value) || 1)}
+                    />
+                  </div>
+                  <div>
+                    <label className={labelClass}>Driver Contact</label>
+                    <input
+                      type="text"
+                      className={inputClass}
+                      placeholder="Shown on the voucher only (optional)"
+                      value={row.driverContact}
+                      onChange={(e) => updateRow(row.id, "driverContact", e.target.value)}
+                    />
+                  </div>
+                  <div>
+                    <label className={labelClass}>Total Buying Cost</label>
+                    <input
+                      type="number"
+                      step="0.01"
+                      className={inputClass}
+                      value={row.buyingCost}
+                      onChange={(e) => updateRow(row.id, "buyingCost", parseFloat(e.target.value) || 0)}
+                      required
+                    />
+                  </div>
+                  <div>
+                    <label className={labelClass}>Total Selling Price</label>
+                    <input
+                      type="number"
+                      step="0.01"
+                      className={inputClass}
+                      value={row.sellingPrice}
+                      onChange={(e) => updateRow(row.id, "sellingPrice", parseFloat(e.target.value) || 0)}
+                      required
+                    />
+                  </div>
+                </div>
+              </div>
             ))}
           </div>
 
@@ -178,7 +253,7 @@ export default function EditFlightBookingPage() {
             style={{ borderColor: "var(--agency-color)", color: "var(--agency-color)" }}
             onClick={addRow}
           >
-            + Add Another Flight
+            + Add Another Transfer
           </button>
         </section>
 
@@ -189,7 +264,7 @@ export default function EditFlightBookingPage() {
                 Show Breakdown on Invoice
               </h2>
               <p className="text-[11px] text-gray-400 mt-1">
-                When off, the client's Invoice shows only the overall total. Turn on to also show each flight's per-pax rate and Sell Total.
+                When off, the client's Invoice shows only the overall total. Turn on to also show each transfer's Sell Total.
               </p>
             </div>
             <button
@@ -209,7 +284,7 @@ export default function EditFlightBookingPage() {
           grossBuying={grossBuying}
           grossSelling={grossSelling}
           bookingId={id}
-          bookingType="flight"
+          bookingType="transport"
         />
 
         {error && <p className="text-red-600 text-sm font-medium">{error}</p>}
@@ -226,7 +301,7 @@ export default function EditFlightBookingPage() {
 
       <div className="mt-5">
         <PaymentHistorySection
-          bookingType="flight"
+          bookingType="transport"
           bookingId={id}
           netTotal={totals.netTotal}
           currency={header.currency}

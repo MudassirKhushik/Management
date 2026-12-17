@@ -2,7 +2,13 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { calculateHotelEntryTotals, sumLineItems, calculateFooterTotals } from "@/src/lib/pricingCalculations";
+import {
+  calculateHotelEntryTotals,
+  calculateFlightSegmentTotals,
+  calculatePackageLineItems,
+  sumLineItems,
+  calculateFooterTotals,
+} from "@/src/lib/pricingCalculations";
 import { useAgencyTheme, AgencyThemeProvider } from "@/src/hooks/useAgencyTheme";
 import { getContrastColor } from "@/src/lib/contrastColor";
 
@@ -16,10 +22,10 @@ type ArrivalEvent = {
   href: string;
 };
 
-// Hotel is the ONLY booking type priced in a foreign currency (SAR by
-// default), so it's the only one that gets an exchangeRate conversion.
-// Everything else is already in PKR and is summed as-is — do not apply a
-// rate to transport/flight/visa/package.
+// Hotel is the ONLY standalone booking type priced in a foreign currency
+// (SAR by default), so it gets an exchangeRate conversion. Transport/flight/
+// visa are already PKR. Packages convert only their hotel rows (see
+// packageBookingRevenue).
 function hotelBookingRevenue(b: any) {
   const rowTotals = (b.hotels || []).map((h: any) => calculateHotelEntryTotals(h));
   const { grossBuying, grossSelling } = sumLineItems(
@@ -41,24 +47,32 @@ function flatBookingRevenue(b: any, entries: any[]) {
   return calculateFooterTotals({ grossBuying, grossSelling, discount: b.discount, vatPercent: b.vatPercent });
 }
 
-function packageBookingRevenue(b: any) {
-  // Hotel entries inside a package use the same per-person/per-night math
-  // as standalone hotel bookings. This previously read the long-removed
-  // buyingCostPerNight/sellingPricePerNight columns, so every package's
-  // hotel portion silently counted as zero.
-  const hotelEntries = (b.hotels || []).map((h: any) => {
-    const t = calculateHotelEntryTotals(h);
+// Flight lines are priced per passenger per leg (adult/child/infant), so
+// they have NO buyingCost/sellingPrice columns — summing those gave 0 and a
+// negative total once a discount was applied. Use the shared calculator.
+function flightBookingRevenue(b: any) {
+  const lines = (b.segments || []).map((s: any) => {
+    const t = calculateFlightSegmentTotals(s);
     return { buyingCost: t.buyingTotal, sellingPrice: t.sellingTotal };
   });
-  const entries = [
-    ...hotelEntries,
-    ...(b.transportSegments || []).map((t: any) => ({ buyingCost: t.buyingCost, sellingPrice: t.sellingPrice })),
-    ...(b.flightSegments || []).map((f: any) => ({ buyingCost: f.buyingCost, sellingPrice: f.sellingPrice })),
-    ...(b.visaEntries || []).map((v: any) => ({ buyingCost: v.buyingCost, sellingPrice: v.sellingPrice })),
-  ];
-  const { grossBuying, grossSelling } = sumLineItems(entries);
-  // PackageBooking has no exchangeRate column — it's priced in PKR
-  // throughout, so nothing to convert here.
+  const { grossBuying, grossSelling } = sumLineItems(lines);
+  return calculateFooterTotals({ grossBuying, grossSelling, discount: b.discount, vatPercent: b.vatPercent });
+}
+
+// Same line-item builder the Package invoice/manage pages use: hotel rows are
+// converted SAR -> PKR with the package's exchangeRate, flights use the
+// per-passenger calculator, transport/visa pass through.
+function packageBookingRevenue(b: any) {
+  const lines = calculatePackageLineItems(
+    {
+      hotels: b.hotels || [],
+      transportSegments: b.transportSegments || [],
+      flightSegments: b.flightSegments || [],
+      visaEntries: b.visaEntries || [],
+    },
+    b.exchangeRate || 1
+  );
+  const { grossBuying, grossSelling } = sumLineItems(lines);
   return calculateFooterTotals({ grossBuying, grossSelling, discount: b.discount, vatPercent: b.vatPercent });
 }
 
@@ -293,7 +307,7 @@ function DashboardInner() {
     const all = [
       ...hotels.map((b) => hotelBookingRevenue(b)),
       ...transports.map((b) => flatBookingRevenue(b, b.segments || [])),
-      ...flights.map((b) => flatBookingRevenue(b, b.segments || [])),
+      ...flights.map((b) => flightBookingRevenue(b)),
       ...visas.map((b) => flatBookingRevenue(b, b.entries || [])),
       ...packages.map((b) => packageBookingRevenue(b)),
     ];

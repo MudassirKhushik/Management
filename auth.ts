@@ -17,47 +17,22 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
       },
       async authorize(credentials) {
         try {
-          const email = credentials?.email as string;
-          const password = credentials?.password as string;
+          const email = String(credentials?.email ?? "").trim();
+          const password = String(credentials?.password ?? "");
+          if (!email || !password) return null;
 
-          // DEBUG 1: Inspect incoming form structure
-          console.log("\n================ [AUTH DEBUG START] ================");
-          console.log("👉 Form submitted keys:", Object.keys(credentials || {}));
-          console.log("👉 Parsed email field:", email ? `"${email}"` : "MISSING");
-          console.log("👉 Parsed password field:", password ? "PRESENT" : "MISSING");
-
-          if (!email || !password) {
-            console.error("❌ Auth Failed: Email or password value is completely blank.");
-            console.log("================== [AUTH DEBUG END] ==================\n");
-            return null;
-          }
-
-          // DEBUG 2: Prisma database check
-          const user = await prisma.user.findUnique({
-            where: { email },
+          // Case-insensitive so "Agency@Mail.com" and "agency@mail.com" are the same login.
+          const user = await prisma.user.findFirst({
+            where: { email: { equals: email, mode: "insensitive" } },
             include: { agency: true },
           });
+          if (!user) return null;
 
-          console.log("👉 User matching email found in DB?:", !!user);
-          if (!user) {
-            console.error(`❌ Auth Failed: No user profile records match email: ${email}`);
-            console.log("================== [AUTH DEBUG END] ==================\n");
-            return null;
-          }
-
-          // DEBUG 3: Bcrypt hash evaluation
-          console.log("👉 Hash string extracted from DB:", user.passwordHash);
           const valid = await bcrypt.compare(password, user.passwordHash);
-          console.log("👉 Is bcrypt decryption successful?:", valid);
+          if (!valid) return null;
 
-          if (!valid) {
-            console.error("❌ Auth Failed: Password string does not match the database hash.");
-            console.log("================== [AUTH DEBUG END] ==================\n");
-            return null;
-          }
-
-          console.log("✅ Auth Success! Returning user payload map back to Auth.js.");
-          console.log("================== [AUTH DEBUG END] ==================\n");
+          // Suspended agencies cannot sign in. (Super Admin has no agency.)
+          if (!user.isSuperAdmin && (!user.agency || !user.agency.isActive)) return null;
 
           return {
             id: user.id,
@@ -70,8 +45,8 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
             agencyLogoUrl: user.agency?.logoUrl || null,
           };
         } catch (error) {
-          console.error("💥 SYSTEM CRASH inside your authorize execution block:", error);
-          console.log("================== [AUTH DEBUG END] ==================\n");
+          // Log the message only — never credentials, hashes or full form data.
+          console.error("[auth] authorize failed:", (error as Error)?.message);
           return null;
         }
       },
@@ -88,8 +63,13 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
   callbacks: {
     async signIn({ user, account }) {
       if (account?.provider === "google") {
-        const existing = await prisma.user.findUnique({ where: { email: user.email! } });
-        return !!existing;
+        const existing = await prisma.user.findFirst({
+          where: { email: { equals: user.email!, mode: "insensitive" } },
+          include: { agency: true },
+        });
+        if (!existing) return false;
+        if (!existing.isSuperAdmin && (!existing.agency || !existing.agency.isActive)) return false;
+        return true;
       }
       return true;
     },
@@ -106,8 +86,8 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
       }
 
       if (account?.provider === "google" && token.email) {
-        const dbUser = await prisma.user.findUnique({
-          where: { email: token.email },
+        const dbUser = await prisma.user.findFirst({
+          where: { email: { equals: token.email, mode: "insensitive" } },
           include: { agency: true },
         });
         if (dbUser) {

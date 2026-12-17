@@ -44,11 +44,27 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
       }
     }
 
+    // Validate before writing — a bad amount/date must never reach the ledger.
+    let amount = existing.amount;
+    if (body.amount !== undefined) {
+      amount = Number(body.amount);
+      if (!Number.isFinite(amount) || amount <= 0) {
+        return NextResponse.json({ error: "amount must be greater than 0" }, { status: 400 });
+      }
+    }
+    let paidOn = existing.paidOn;
+    if (body.paidOn) {
+      paidOn = new Date(body.paidOn);
+      if (Number.isNaN(paidOn.getTime())) {
+        return NextResponse.json({ error: "paidOn is not a valid date" }, { status: 400 });
+      }
+    }
+
     const updated = await prisma.payment.update({
       where: { id },
       data: {
-        amount: body.amount !== undefined ? parseFloat(body.amount) : existing.amount,
-        paidOn: body.paidOn ? new Date(body.paidOn) : existing.paidOn,
+        amount,
+        paidOn,
         bankAccountId: body.bankAccountId !== undefined ? body.bankAccountId || null : existing.bankAccountId,
         note: body.note !== undefined ? body.note || null : existing.note,
       },

@@ -3,9 +3,10 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/src/lib/prisma";
 import { auth } from "../../../../../auth";
-import { buildSectionCreates } from "../route";
-import { getBookingNetTotal, updateBookingPaymentStatus } from "@/src/lib/paymentHelpers";
-import { sumPayments, computeAutoPaymentStatus } from "@/src/lib/pricingCalculations";
+import { buildSectionCreates, packageRowsForVendorCheck } from "@/src/lib/sectionBuilders";
+import { recomputeBookingPaymentStatus } from "@/src/lib/paymentHelpers";
+import { assertVendorsOwned } from "@/src/lib/tenantChecks";
+import { num, routeError } from "@/src/lib/validation";
 
 type RouteParams = { params: Promise<{ id: string }> };
 
@@ -37,9 +38,8 @@ export async function GET(request: Request, { params }: RouteParams) {
     });
 
     return NextResponse.json({ ...booking, totalPaid: paid._sum.amount || 0 });
-  } catch (error: any) {
-    console.error("Error in travelers GET [id] route:", error);
-    return NextResponse.json({ error: error.message || "Internal Server Error" }, { status: 500 });
+  } catch (error) {
+    return routeError(error, "GET /api/travelers/[id]");
   }
 }
 
@@ -65,56 +65,61 @@ export async function PUT(request: Request, { params }: RouteParams) {
       );
     }
 
-    // Wipe all four section types, then recreate from the payload — same
-    // delete-and-recreate approach the standalone booking types use.
-    await prisma.hotelBookingEntry.deleteMany({ where: { packageBookingId: id } });
-    await prisma.transportSegment.deleteMany({ where: { packageBookingId: id } });
-    await prisma.flightSegment.deleteMany({ where: { packageBookingId: id } });
-    await prisma.visaEntry.deleteMany({ where: { packageBookingId: id } });
+    // Validate EVERYTHING before touching the database.
+    const sections = buildSectionCreates(body);
+    await assertVendorsOwned(session.user.agencyId, packageRowsForVendorCheck(body));
 
-    const booking = await prisma.packageBooking.update({
-      where: { id },
-      data: {
-        agentName: body.agentName,
-        guestName: body.guestName,
-        nationality: body.nationality,
-        mobileNo: body.mobileNo || "",
-        referenceNo: body.referenceNo || null,
-        currency: body.currency || "PKR",
-        exchangeRate: parseFloat(body.exchangeRate) || 1,
-        includeHotels: !!body.includeHotels,
-        includeTransports: !!body.includeTransports,
-        includeFlights: !!body.includeFlights,
-        includeVisas: !!body.includeVisas,
-        discount: parseFloat(body.discount) || 0,
-        vatPercent: parseFloat(body.vatPercent) || 0,
-        paymentType: body.paymentType || null,
-        note: body.note || null,
-        showBreakdown: !!body.showBreakdown,
-        // paymentStatus and voucherNumber deliberately NOT from the body —
-        // status is recomputed below, voucherNumber is set once at creation.
-        ...buildSectionCreates(body),
+    // Wipe the four section types and recreate them from the payload in ONE
+    // transaction — if anything fails, the booking keeps its old rows.
+    const booking = await prisma.$transaction(
+      async (tx) => {
+        await tx.hotelBookingEntry.deleteMany({ where: { packageBookingId: id } });
+        await tx.transportSegment.deleteMany({ where: { packageBookingId: id } });
+        await tx.flightSegment.deleteMany({ where: { packageBookingId: id } });
+        await tx.visaEntry.deleteMany({ where: { packageBookingId: id } });
+
+        return tx.packageBooking.update({
+          where: { id },
+          data: {
+            agentName: body.agentName,
+            guestName: body.guestName,
+            nationality: body.nationality,
+            mobileNo: body.mobileNo || "",
+            referenceNo: body.referenceNo || null,
+            currency: body.currency || "PKR",
+            exchangeRate: num(body.exchangeRate, "Exchange rate") || 1,
+            includeHotels: !!body.includeHotels,
+            includeTransports: !!body.includeTransports,
+            includeFlights: !!body.includeFlights,
+            includeVisas: !!body.includeVisas,
+            discount: num(body.discount, "Discount"),
+            vatPercent: num(body.vatPercent, "VAT %", { max: 100 }),
+            paymentType: body.paymentType || null,
+            note: body.note || null,
+            showBreakdown: !!body.showBreakdown,
+            // paymentStatus and voucherNumber deliberately NOT from the body.
+            ...sections,
+          },
+          include: {
+            hotels: { include: { vendor: true } },
+            transportSegments: { include: { vendor: true } },
+            flightSegments: { include: { vendor: true } },
+            visaEntries: { include: { vendor: true } },
+          },
+        });
       },
-      include: {
-        hotels: { include: { vendor: true } },
-        transportSegments: { include: { vendor: true } },
-        flightSegments: { include: { vendor: true } },
-        visaEntries: { include: { vendor: true } },
-      },
-    });
+      { timeout: 20000, maxWait: 10000 }
+    );
 
     try {
-      const netTotal = await getBookingNetTotal("package", id);
-      const payments = await prisma.payment.findMany({ where: { bookingType: "package", bookingId: id } });
-      await updateBookingPaymentStatus("package", id, computeAutoPaymentStatus(sumPayments(payments), netTotal));
+      await recomputeBookingPaymentStatus("package", id);
     } catch (err) {
       console.warn("Skipped payment-status recompute after edit:", (err as Error).message);
     }
 
     return NextResponse.json(booking);
-  } catch (error: any) {
-    console.error("Error in travelers PUT [id] route:", error);
-    return NextResponse.json({ error: error.message || "Internal Server Error" }, { status: 500 });
+  } catch (error) {
+    return routeError(error, "PUT /api/travelers/[id]");
   }
 }
 
@@ -131,12 +136,13 @@ export async function DELETE(request: Request, { params }: RouteParams) {
       return NextResponse.json({ error: "Not found" }, { status: 404 });
     }
 
-    await prisma.payment.deleteMany({ where: { bookingType: "package", bookingId: id } });
-    await prisma.packageBooking.delete({ where: { id } });
+    await prisma.$transaction([
+      prisma.payment.deleteMany({ where: { bookingType: "package", bookingId: id } }),
+      prisma.packageBooking.delete({ where: { id } }),
+    ]);
 
     return NextResponse.json({ success: true });
-  } catch (error: any) {
-    console.error("Error in travelers DELETE [id] route:", error);
-    return NextResponse.json({ error: error.message || "Internal Server Error" }, { status: 500 });
+  } catch (error) {
+    return routeError(error, "DELETE /api/travelers/[id]");
   }
 }

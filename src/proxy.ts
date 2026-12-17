@@ -1,54 +1,96 @@
 import { auth } from "../auth";
 import { NextResponse } from "next/server";
+import { prisma } from "./lib/prisma";
 
-// simple in-memory cache (Note: Edge infrastructure may clear this frequently, which is fine)
+// ---------------------------------------------------------------------------
+// Small in-memory caches (per server instance; losing them is harmless).
+// ---------------------------------------------------------------------------
+const DOMAIN_TTL = 60 * 1000; // custom domain -> slug
+const AGENCY_TTL = 30 * 1000; // agency active flag
 const domainCache = new Map<string, { slug: string | null; ts: number }>();
-const CACHE_TTL = 5 * 60 * 1000; // 5 min
+const agencyActiveCache = new Map<string, { active: boolean; ts: number }>();
 
-async function resolveSlugForDomain(host: string, requestUrl: string): Promise<string | null> {
+// Hosts that belong to the PLATFORM itself (never treated as a customer's
+// custom domain). Exact / suffix match only — "evil-travelcraft.com" no
+// longer slips through the way the old `includes()` test allowed.
+// Add your own production domain(s) via the PLATFORM_HOSTS env var
+// (comma separated, e.g. "mydigitalsolutions.pk,app.mydigitalsolutions.pk").
+const PLATFORM_HOSTS = [
+  "localhost",
+  "127.0.0.1",
+  "travelcraft.com",
+  ...(process.env.PLATFORM_HOSTS || "")
+    .split(",")
+    .map((h) => h.trim().toLowerCase())
+    .filter(Boolean),
+];
+
+function normalizeHost(rawHost: string): string {
+  return rawHost.toLowerCase().split(":")[0].trim();
+}
+
+function isPlatformHost(host: string): boolean {
+  if (host.endsWith(".vercel.app")) return true;
+  return PLATFORM_HOSTS.some((p) => host === p || host.endsWith(`.${p}`));
+}
+
+async function resolveSlugForDomain(host: string): Promise<string | null> {
   const cached = domainCache.get(host);
-  if (cached && Date.now() - cached.ts < CACHE_TTL) {
-    return cached.slug;
-  }
-  try {
-    // Dynamic origin nikalen taaki internal fetch fail na ho
-    const urlObj = new URL(requestUrl);
-    const origin = urlObj.origin; 
+  if (cached && Date.now() - cached.ts < DOMAIN_TTL) return cached.slug;
 
-    const res = await fetch(
-      `${origin}/api/agencies/resolve-domain?host=${encodeURIComponent(host)}`
-    );
-    const data = await res.json();
-    const slug = data.slug ?? null;
+  try {
+    const bare = host.replace(/^www\./, "");
+    const agency = await prisma.agency.findFirst({
+      where: { customDomain: { in: Array.from(new Set([host, bare, `www.${bare}`])) } },
+      select: { slug: true },
+    });
+    const slug = agency?.slug ?? null;
     domainCache.set(host, { slug, ts: Date.now() });
     return slug;
   } catch (err) {
-    console.error("Cache resolution failed:", err);
-    return null; // fail open, don't break the site if lookup fails
+    console.error("[proxy] custom-domain lookup failed:", (err as Error)?.message);
+    return null; // fail open: don't take the site down because a lookup failed
+  }
+}
+
+async function isAgencyActive(agencyId: string): Promise<boolean> {
+  const cached = agencyActiveCache.get(agencyId);
+  if (cached && Date.now() - cached.ts < AGENCY_TTL) return cached.active;
+
+  try {
+    const agency = await prisma.agency.findUnique({
+      where: { id: agencyId },
+      select: { isActive: true },
+    });
+    const active = !!agency?.isActive; // deleted agency => not active
+    agencyActiveCache.set(agencyId, { active, ts: Date.now() });
+    return active;
+  } catch (err) {
+    console.error("[proxy] agency status lookup failed:", (err as Error)?.message);
+    return true; // fail open on a database hiccup, don't lock everyone out
   }
 }
 
 export default auth(async (req) => {
-  const host = req.headers.get("host") || "";
+  const host = normalizeHost(req.headers.get("host") || "");
   const pathname = req.nextUrl.pathname;
-
-  // Aapka main production domain bhi yahan include hona chahiye
-  const isKnownVercelHost =
-    host.endsWith(".vercel.app") || 
-    host.startsWith("localhost") || 
-    host.includes("travelcraft.com"); // Apne main domain ka naam likhein
 
   const isLoginPage = pathname === "/portal/login";
   const isOnPortal = pathname.startsWith("/portal") && !isLoginPage;
   const isOnAdmin = pathname.startsWith("/admin");
   const isApiRoute = pathname.startsWith("/api");
 
-  const isSharedRoute = isOnPortal || isLoginPage || isOnAdmin || isApiRoute;
+  // Routes that must work the same on EVERY host, including custom domains.
+  // /verify/* = the QR code on vouchers (was being rewritten to a 404).
+  const isVerifyRoute = pathname.startsWith("/verify");
+  const isSeoFile = pathname === "/robots.txt" || pathname === "/sitemap.xml";
+
+  const isSharedRoute =
+    isOnPortal || isLoginPage || isOnAdmin || isApiRoute || isVerifyRoute || isSeoFile;
 
   // ---- 1) Custom domain -> agency rewrite (runs first) ----
-  if (!isKnownVercelHost && !isSharedRoute) {
-    // req.url pass kar rahe hain dynamic url parsing ke liye
-    const agencySlug = await resolveSlugForDomain(host, req.url);
+  if (!isPlatformHost(host) && !isSharedRoute) {
+    const agencySlug = await resolveSlugForDomain(host);
     if (agencySlug) {
       const url = req.nextUrl.clone();
       url.pathname = `/${agencySlug}${pathname}`;
@@ -56,10 +98,12 @@ export default auth(async (req) => {
     }
   }
 
-  // ---- 2) existing auth logic, unchanged ----
+  // ---- 2) auth logic ----
   const isLoggedIn = !!req.auth;
   // @ts-ignore (if types are strict)
   const isSuperAdmin = req.auth?.user?.isSuperAdmin;
+  // @ts-ignore
+  const sessionAgencyId: string | null | undefined = req.auth?.user?.agencyId;
 
   if ((isOnPortal || isOnAdmin) && !isLoggedIn) {
     return NextResponse.redirect(new URL("/portal/login", req.nextUrl));
@@ -71,6 +115,30 @@ export default auth(async (req) => {
 
   if (isOnPortal && isLoggedIn && isSuperAdmin) {
     return NextResponse.redirect(new URL("/admin", req.nextUrl));
+  }
+
+  // ---- 3) Suspended agency = locked out of the portal AND every API ----
+  // One central check, so no individual route can forget it.
+  if (
+    isLoggedIn &&
+    !isSuperAdmin &&
+    sessionAgencyId &&
+    (isOnPortal || (isApiRoute && !pathname.startsWith("/api/auth")))
+  ) {
+    const active = await isAgencyActive(sessionAgencyId);
+    if (!active) {
+      if (isApiRoute) {
+        return NextResponse.json(
+          { error: "This account is suspended. Please contact support." },
+          { status: 403 }
+        );
+      }
+      const res = NextResponse.redirect(new URL("/portal/login", req.nextUrl));
+      // Drop the session cookie so the user is actually signed out.
+      res.cookies.delete("authjs.session-token");
+      res.cookies.delete("__Secure-authjs.session-token");
+      return res;
+    }
   }
 });
 

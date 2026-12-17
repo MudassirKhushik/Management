@@ -59,11 +59,13 @@ export async function POST(request: Request) {
     if (!bookingType || !bookingId || !VALID_BOOKING_TYPES.includes(bookingType)) {
       return NextResponse.json({ error: "bookingType and bookingId are required" }, { status: 400 });
     }
-    if (!body.amount || Number(body.amount) <= 0) {
+    const amount = Number(body.amount);
+    if (!Number.isFinite(amount) || amount <= 0) {
       return NextResponse.json({ error: "amount must be greater than 0" }, { status: 400 });
     }
-    if (!body.paidOn) {
-      return NextResponse.json({ error: "paidOn date is required" }, { status: 400 });
+    const paidOn = body.paidOn ? new Date(body.paidOn) : null;
+    if (!paidOn || Number.isNaN(paidOn.getTime())) {
+      return NextResponse.json({ error: "A valid paidOn date is required" }, { status: 400 });
     }
 
     const booking = await findBookingForOwnershipCheck(bookingType, bookingId);
@@ -85,8 +87,8 @@ export async function POST(request: Request) {
         agencyId: session.user.agencyId,
         bookingType,
         bookingId,
-        amount: parseFloat(body.amount),
-        paidOn: new Date(body.paidOn),
+        amount,
+        paidOn,
         bankAccountId: body.bankAccountId || null,
         note: body.note || null,
       },

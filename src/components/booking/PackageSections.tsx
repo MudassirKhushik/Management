@@ -12,8 +12,8 @@
 
 "use client";
 
-import { HotelRow, ROOM_TYPES, MEAL_PLANS } from "@/src/lib/hotelBookingTypes";
-import { TransportRow, VEHICLE_SUGGESTIONS } from "@/src/lib/transportBookingTypes";
+import { HotelRow, MEAL_PLANS } from "@/src/lib/hotelBookingTypes";
+import { TransportRow } from "@/src/lib/transportBookingTypes";
 import { VisaRow, PROCESSING_TYPES } from "@/src/lib/visaBookingTypes";
 import { calculateHotelEntryTotals } from "@/src/lib/pricingCalculations";
 import VendorSelect from "@/src/components/booking/VendorSelect";
@@ -83,9 +83,8 @@ export function HotelRowFields({
         </div>
         <div>
           <label className={labelClass}>Room Type</label>
-          <select className={inputClass} value={row.roomType} onChange={(e) => onChange("roomType", e.target.value)}>
-            {ROOM_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
-          </select>
+          <input type="text" className={inputClass} placeholder="e.g. Double, Quad, Family Suite"
+            value={row.roomType} onChange={(e) => onChange("roomType", e.target.value)} required />
         </div>
         <div>
           <label className={labelClass}>Meal Plan</label>
@@ -182,7 +181,6 @@ export function TransportRowFields({
   onChange: (field: keyof TransportRow, value: any) => void;
   onRemove: () => void;
 }) {
-  const datalistId = `vehicle-suggestions-pkg-${row.id}`;
 
   return (
     <RowShell title={`Transfer ${index + 1}`} onRemove={onRemove}>
@@ -195,7 +193,6 @@ export function TransportRowFields({
         <div>
           <label className={labelClass}>Vehicle</label>
           <input
-            list={datalistId}
             type="text"
             className={inputClass}
             placeholder="e.g. Hiace, Camry, Coaster"
@@ -203,9 +200,6 @@ export function TransportRowFields({
             onChange={(e) => onChange("vehicle", e.target.value)}
             required
           />
-          <datalist id={datalistId}>
-            {VEHICLE_SUGGESTIONS.map((v) => <option key={v} value={v} />)}
-          </datalist>
         </div>
         <div>
           <label className={labelClass}>Sector</label>

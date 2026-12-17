@@ -1,0 +1,59 @@
+// src/lib/validation.ts
+//
+// Tiny server-side validation helpers (no new dependency). A route builds
+// its data first; if anything is wrong a BadRequestError is thrown and
+// routeError() turns it into a clean 400. Anything else becomes a generic
+// 500 — database/Prisma error text is logged on the server, never sent to
+// the browser.
+
+import { NextResponse } from "next/server";
+
+export class BadRequestError extends Error {}
+
+// Trimmed string, never undefined/null (previously `undefined` crashed Prisma).
+export function str(value: unknown): string {
+  return value === undefined || value === null ? "" : String(value).trim();
+}
+
+// Money / rates / percentages: empty -> 0, otherwise must be a finite number >= 0.
+export function num(value: unknown, label: string, opts: { max?: number } = {}): number {
+  if (value === undefined || value === null || value === "") return 0;
+  const n = typeof value === "number" ? value : Number(String(value).replace(/,/g, "").trim());
+  if (!Number.isFinite(n) || n < 0) {
+    throw new BadRequestError(`${label} must be a valid number, 0 or more.`);
+  }
+  if (opts.max !== undefined && n > opts.max) {
+    throw new BadRequestError(`${label} cannot be more than ${opts.max}.`);
+  }
+  return n;
+}
+
+// Counts (rooms, adults, qty ...). Same rule the old code had: 0/empty falls back.
+export function int(value: unknown, label: string, fallback: number): number {
+  if (value === undefined || value === null || value === "") return fallback;
+  const n = Number(value);
+  if (!Number.isInteger(n) || n < 0) {
+    throw new BadRequestError(`${label} must be a whole number, 0 or more.`);
+  }
+  return n === 0 ? fallback : n;
+}
+
+export function reqDate(value: unknown, label: string): Date {
+  if (!value) throw new BadRequestError(`${label} is required.`);
+  const d = new Date(value as string);
+  if (Number.isNaN(d.getTime())) throw new BadRequestError(`${label} is not a valid date.`);
+  return d;
+}
+
+export function optDate(value: unknown, label: string): Date | null {
+  if (!value) return null;
+  return reqDate(value, label);
+}
+
+export function routeError(error: unknown, label: string) {
+  if (error instanceof BadRequestError) {
+    return NextResponse.json({ error: error.message }, { status: 400 });
+  }
+  console.error(`[${label}]`, error);
+  return NextResponse.json({ error: "Something went wrong. Please try again." }, { status: 500 });
+}

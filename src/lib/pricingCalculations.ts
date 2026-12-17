@@ -196,7 +196,8 @@ export function calculateRemainingBalance(netTotal: number, payments: PaymentFor
 // No manual "Cancelled" state — a booking that needs cancelling gets
 // deleted. Only three states: Pending, Partially Paid, Paid.
 export function computeAutoPaymentStatus(totalPaid: number, netTotal: number): string {
-  if (netTotal > 0 && totalPaid >= netTotal) return "Paid";
+  // 0.005 tolerance: money is stored as floating point, so 99.99999999 must still count as paid.
+  if (netTotal > 0 && totalPaid + 0.005 >= netTotal) return "Paid";
   if (totalPaid > 0) return "Partially Paid";
   return "Pending";
 }

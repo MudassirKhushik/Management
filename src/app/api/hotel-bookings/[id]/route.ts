@@ -3,6 +3,10 @@
 import { NextResponse } from "next/server";
 import { auth } from "../../../../../auth";
 import { prisma } from "@/src/lib/prisma";
+import { recomputeBookingPaymentStatus } from "@/src/lib/paymentHelpers";
+import { hotelRows } from "@/src/lib/sectionBuilders";
+import { assertVendorsOwned } from "@/src/lib/tenantChecks";
+import { BadRequestError, num, routeError } from "@/src/lib/validation";
 
 // GET single booking
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -24,8 +28,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
 
     return NextResponse.json(booking);
   } catch (error) {
-    console.error("Failed to fetch hotel booking:", error);
-    return NextResponse.json({ error: "Failed to fetch hotel booking" }, { status: 500 });
+    return routeError(error, "GET /api/hotel-bookings/[id]");
   }
 }
 
@@ -35,70 +38,68 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
   if (!session?.user?.agencyId) {
     return NextResponse.json({ error: "Not authorized" }, { status: 401 });
   }
+  const agencyId = session.user.agencyId;
   const { id } = await params;
 
   try {
     const existing = await prisma.hotelBooking.findUnique({ where: { id } });
-    if (!existing || existing.agencyId !== session.user.agencyId) {
+    if (!existing || existing.agencyId !== agencyId) {
       return NextResponse.json({ error: "Not found" }, { status: 404 });
     }
 
     const body = await request.json();
 
-    if (!body.exchangeRate || parseFloat(body.exchangeRate) <= 0) {
-      return NextResponse.json({ error: "Exchange rate is required" }, { status: 400 });
-    }
+    const exchangeRate = num(body.exchangeRate, "Exchange rate");
+    if (exchangeRate <= 0) throw new BadRequestError("Exchange rate is required");
 
-    await prisma.hotelBookingEntry.deleteMany({ where: { hotelBookingId: id } });
+    // Validate EVERYTHING before touching the database.
+    const hotels = hotelRows(body.hotels, null);
+    await assertVendorsOwned(agencyId, body.hotels);
 
-    const booking = await prisma.hotelBooking.update({
-      where: { id },
-      data: {
-        agentName: body.agentName,
-        guestName: body.guestName,
-        nationality: body.nationality,
-        mobileNo: body.mobileNo,
-        referenceNo: body.referenceNo || null,
-        currency: body.currency,
-        discount: body.discount || 0,
-        vatPercent: body.vatPercent || 0,
-        paymentType: body.paymentType || null,
-        note: body.note || null,
-        paymentStatus: body.paymentStatus || "Pending",
-        showBreakdown: !!body.showBreakdown,
-        exchangeRate: parseFloat(body.exchangeRate) || 0,
-        hotels: {
-          create: (body.hotels || []).map((row: any) => ({
-            vendorId: row.vendorId || null,
-            hotelName: row.hotelName,
-            city: row.city,
-            roomType: row.roomType,
-            checkIn: new Date(row.checkIn),
-            checkOut: new Date(row.checkOut),
-            rooms: row.rooms,
-            adults: row.adults,
-            children: row.children,
-            infants: row.infants,
-            mealPlan: row.mealPlan || null,
-            confirmationNo: row.confirmationNo || null,
-            buyingRatePerNight: parseFloat(row.buyingRatePerNight) || 0,
-            sellingRatePerNight: parseFloat(row.sellingRatePerNight) || 0,
-          })),
-        },
+    // delete-old-rows + write-new-rows in ONE transaction: if anything fails,
+    // the booking keeps its old rows instead of being left empty.
+    const booking = await prisma.$transaction(
+      async (tx) => {
+        await tx.hotelBookingEntry.deleteMany({ where: { hotelBookingId: id } });
+        return tx.hotelBooking.update({
+          where: { id },
+          data: {
+            agentName: body.agentName,
+            guestName: body.guestName,
+            nationality: body.nationality,
+            mobileNo: body.mobileNo || "",
+            referenceNo: body.referenceNo || null,
+            currency: body.currency || "PKR",
+            discount: num(body.discount, "Discount"),
+            vatPercent: num(body.vatPercent, "VAT %", { max: 100 }),
+            paymentType: body.paymentType || null,
+            note: body.note || null,
+            // paymentStatus is NOT taken from the body — recomputed below.
+            showBreakdown: !!body.showBreakdown,
+            exchangeRate,
+            hotels: { create: hotels },
+          },
+          include: { hotels: { include: { vendor: true } } },
+        });
       },
-      include: { hotels: { include: { vendor: true } } },
-    });
+      { timeout: 15000, maxWait: 10000 }
+    );
+
+    // Totals may have changed, so re-check Pending / Partially Paid / Paid.
+    try {
+      await recomputeBookingPaymentStatus("hotel", id);
+    } catch (err) {
+      console.warn("Skipped payment-status recompute after edit:", (err as Error).message);
+    }
 
     return NextResponse.json(booking);
   } catch (error) {
-    console.error("Failed to update hotel booking:", error);
-    return NextResponse.json({ error: "Failed to update hotel booking" }, { status: 500 });
+    return routeError(error, "PUT /api/hotel-bookings/[id]");
   }
 }
 
-// PATCH: quick single-field update (kept for compatibility — not used by
-// the Manage page anymore since manual status control was removed, but
-// left in place in case anything else still calls it)
+// PATCH: quick single-field update. paymentStatus can no longer be set by
+// hand here — it is derived from the payment ledger only.
 export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const session = await auth();
   if (!session?.user?.agencyId) {
@@ -116,19 +117,18 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     const booking = await prisma.hotelBooking.update({
       where: { id },
       data: {
-        ...(body.paymentStatus !== undefined ? { paymentStatus: body.paymentStatus } : {}),
         ...(body.showBreakdown !== undefined ? { showBreakdown: !!body.showBreakdown } : {}),
       },
     });
 
     return NextResponse.json(booking);
   } catch (error) {
-    console.error("Failed to patch hotel booking:", error);
-    return NextResponse.json({ error: "Failed to update" }, { status: 500 });
+    return routeError(error, "PATCH /api/hotel-bookings/[id]");
   }
 }
 
-// DELETE
+// DELETE — payments are removed together with the booking (they used to be
+// left behind as orphan rows on hotel bookings).
 export async function DELETE(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const session = await auth();
   if (!session?.user?.agencyId) {
@@ -142,10 +142,12 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ i
       return NextResponse.json({ error: "Not found" }, { status: 404 });
     }
 
-    await prisma.hotelBooking.delete({ where: { id } });
+    await prisma.$transaction([
+      prisma.payment.deleteMany({ where: { bookingType: "hotel", bookingId: id } }),
+      prisma.hotelBooking.delete({ where: { id } }),
+    ]);
     return NextResponse.json({ success: true });
   } catch (error) {
-    console.error("Failed to delete hotel booking:", error);
-    return NextResponse.json({ error: "Failed to delete hotel booking" }, { status: 500 });
+    return routeError(error, "DELETE /api/hotel-bookings/[id]");
   }
 }

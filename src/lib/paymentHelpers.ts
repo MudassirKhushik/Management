@@ -11,6 +11,8 @@ import {
   calculatePackageLineItems,
   sumLineItems,
   calculateFooterTotals,
+  sumPayments,
+  computeAutoPaymentStatus,
 } from "@/src/lib/pricingCalculations";
 
 export const VALID_BOOKING_TYPES = ["hotel", "transport", "flight", "visa", "package"] as const;
@@ -151,4 +153,15 @@ export async function updateBookingPaymentStatus(bookingType: BookingType, booki
       await prisma.packageBooking.update({ where: { id: bookingId }, data });
       break;
   }
+}
+
+// One place that re-derives Pending / Partially Paid / Paid from the real
+// payment ledger. Call after any edit that can change a booking's Net Total.
+export async function recomputeBookingPaymentStatus(bookingType: BookingType, bookingId: string) {
+  const netTotal = await getBookingNetTotal(bookingType, bookingId);
+  const payments = await prisma.payment.findMany({
+    where: { bookingType, bookingId },
+    select: { amount: true },
+  });
+  await updateBookingPaymentStatus(bookingType, bookingId, computeAutoPaymentStatus(sumPayments(payments), netTotal));
 }

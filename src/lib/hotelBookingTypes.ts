@@ -33,7 +33,7 @@ export function emptyHotelRow(): HotelRow {
     vendorId: "",
     hotelName: "",
     city: "",
-    roomType: ROOM_TYPES[0],
+    roomType: "",
     checkIn: "",
     checkOut: "",
     rooms: 1,

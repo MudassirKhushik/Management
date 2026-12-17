@@ -13,7 +13,7 @@ import {
   GlobalHeaderData,
   FooterData,
 } from "@/src/lib/sharedBookingFields";
-import { HotelRow, ROOM_TYPES, MEAL_PLANS, emptyHotelRow } from "@/src/lib/hotelBookingTypes";
+import { HotelRow, MEAL_PLANS, emptyHotelRow } from "@/src/lib/hotelBookingTypes";
 import { calculateHotelEntryTotals, sumLineItems } from "@/src/lib/pricingCalculations";
 
 const inputClass =
@@ -173,15 +173,14 @@ export default function AddHotelBookingPage() {
                   </div>
                   <div>
                     <label className={labelClass}>Room Type</label>
-                    <select
+                    <input
+                      type="text"
                       className={inputClass}
+                      placeholder="e.g. Double, Quad, Family Suite"
                       value={row.roomType}
                       onChange={(e) => updateHotelRow(row.id, "roomType", e.target.value)}
-                    >
-                      {ROOM_TYPES.map((type) => (
-                        <option key={type} value={type}>{type}</option>
-                      ))}
-                    </select>
+                      required
+                    />
                   </div>
                   <div>
                     <label className={labelClass}>Meal Plan</label>
