@@ -34,6 +34,9 @@ model Agency {
   madinahContact String?
   hotlineContact String?
 
+  // Digits only with country code ("923001234567"), see src/lib/whatsapp.ts
+  whatsappNumber String?
+
   bankAccounts BankAccount[]
   payments     Payment[]
 

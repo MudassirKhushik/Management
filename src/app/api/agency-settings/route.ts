@@ -3,6 +3,8 @@
 import { NextResponse } from "next/server";
 import { auth } from "../../../../auth";
 import { prisma } from "@/src/lib/prisma";
+import { routeError } from "@/src/lib/validation";
+import { normalizeWhatsApp } from "@/src/lib/whatsapp";
 
 export async function GET() {
   const session = await auth();
@@ -39,6 +41,7 @@ export async function GET() {
     makkahContact: agency.makkahContact,
     madinahContact: agency.madinahContact,
     hotlineContact: agency.hotlineContact,
+    whatsappNumber: agency.whatsappNumber,
     bankAccounts: agency.bankAccounts,
     carousel: agency.media.filter((m) => m.section === "carousel"),
     gallery: agency.media.filter((m) => m.section === "gallery"),
@@ -56,6 +59,15 @@ export async function PUT(request: Request) {
   }
 
   const body = await request.json();
+
+  // undefined = field not sent, so Prisma leaves the saved number unchanged
+  let whatsappNumber: string | null | undefined;
+  try {
+    if (body.whatsappNumber !== undefined) whatsappNumber = normalizeWhatsApp(body.whatsappNumber);
+  } catch (error) {
+    return routeError(error, "agency-settings PUT");
+  }
+
   const updated = await prisma.agency.update({
     where: { id: session.user.agencyId },
     data: {
@@ -70,6 +82,7 @@ export async function PUT(request: Request) {
       makkahContact: body.makkahContact || null,
       madinahContact: body.madinahContact || null,
       hotlineContact: body.hotlineContact || null,
+      whatsappNumber,
     },
   });
 

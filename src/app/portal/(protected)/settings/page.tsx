@@ -38,6 +38,7 @@ type Settings = {
   makkahContact: string | null;
   madinahContact: string | null;
   hotlineContact: string | null;
+  whatsappNumber: string | null;
   bankAccounts: BankAccount[];
   carousel: MediaItem[];
   gallery: MediaItem[];
@@ -249,13 +250,21 @@ export default function AgencySettingsPage() {
           makkahContact: settings.makkahContact,
           madinahContact: settings.madinahContact,
           hotlineContact: settings.hotlineContact,
+          whatsappNumber: settings.whatsappNumber,
         }),
       });
+      const data = await res.json().catch(() => ({}));
+      if (res.status === 400 && data.error) {
+        setSaveError(data.error);
+        return;
+      }
       if (!res.ok) throw new Error("Failed to save");
+      // Show the number the way it was stored (with country code).
+      updateField("whatsappNumber", data.whatsappNumber);
       setSaved(true);
     } catch (err) {
       console.error(err);
-      setSaveError("Could not save policy details. Please try again.");
+      setSaveError("Could not save settings. Please try again.");
     } finally {
       setSaving(false);
     }
@@ -352,6 +361,23 @@ export default function AgencySettingsPage() {
         </SectionCard>
 
         <form onSubmit={handleSavePolicies} className="space-y-5">
+          <SectionCard title="WhatsApp">
+            <label htmlFor="whatsapp" className={labelClass}>WhatsApp Number</label>
+            <input
+              id="whatsapp"
+              type="tel"
+              className={inputClass}
+              placeholder="0300 1234567"
+              value={settings.whatsappNumber || ""}
+              onChange={(e) => updateField("whatsappNumber", e.target.value)}
+            />
+            <p className="text-xs text-gray-500 mt-1.5">
+              Adds a &ldquo;Chat on WhatsApp&rdquo; button to your public website. For a number outside
+              Pakistan, include the country code. Leave empty to hide the button. Save with the button
+              at the bottom of this page.
+            </p>
+          </SectionCard>
+
           <SectionCard title="Agency Info">
             <p className="text-xs text-gray-400 mb-3">
               Shown on Invoice/Voucher documents — Address at the bottom, Branches under the
@@ -471,7 +497,7 @@ export default function AgencySettingsPage() {
                 style={{ backgroundColor: "var(--agency-color)" }}
                 disabled={saving}
               >
-                {saving ? "Saving..." : "Save Policies"}
+                {saving ? "Saving..." : "Save Settings"}
               </button>
             </div>
           </SectionCard>

@@ -3,6 +3,7 @@ import { prisma } from "@/src/lib/prisma";
 import { notFound } from "next/navigation";
 import SiteHeader from "@/src/components/agency/SiteHeader";
 import SiteFooter from "@/src/components/agency/SiteFooter";
+import { WhatsAppButton } from "@/src/components/agency/WhatsAppButton";
 
 export default async function AgencyLayout({
   children,
@@ -43,6 +44,9 @@ export default async function AgencyLayout({
       <SiteHeader agency={agency} />
       {children}
       <SiteFooter agency={agency} />
+      {agency.whatsappNumber && (
+        <WhatsAppButton number={agency.whatsappNumber} agencyName={agency.name} />
+      )}
     </div>
   );
 }
