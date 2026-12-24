@@ -15,6 +15,11 @@ export function calendarDay(offsetDays: number, now: Date = new Date()): Date {
   return new Date(Date.parse(todayInPakistan(now)) + offsetDays * DAY_MS);
 }
 
+// The Pakistani month an instant falls in: "2026-12".
+export function monthKey(instant: Date): string {
+  return new Date(instant.getTime() + PKT_OFFSET_MS).toISOString().slice(0, 7);
+}
+
 // The moment the current month began in Pakistan, for comparing with createdAt.
 export function monthStart(now: Date = new Date()): Date {
   return new Date(Date.parse(`${todayInPakistan(now).slice(0, 7)}-01`) - PKT_OFFSET_MS);

@@ -4,7 +4,8 @@
 // browser receives a few totals instead of every booking. All money is PKR.
 
 import { prisma } from "@/src/lib/prisma";
-import { calendarDay, monthStart } from "@/src/lib/pakistanTime";
+import { calendarDay, monthKey, monthStart } from "@/src/lib/pakistanTime";
+import { addMonths } from "@/src/lib/subscription";
 import {
   calculateFooterTotals,
   calculatePackageLineItems,
@@ -13,12 +14,14 @@ import {
 } from "@/src/lib/pricingCalculations";
 
 export const UPCOMING_DAYS = 30;
-const DUES_SHOWN = 5;
+const DUES_SHOWN = 50;
+const TREND_MONTHS = 6;
 
 export type BookingKind = "package" | "hotel" | "transport" | "flight" | "visa";
 
 export type Due = {
   id: string;
+  kind: BookingKind;
   voucherNumber: string | null;
   guestName: string;
   amount: number;
@@ -135,8 +138,13 @@ export async function getDashboardSummary(agencyId: string) {
 
   const paid = new Map(payments.map((p) => [`${p.bookingType}:${p.bookingId}`, p._sum.amount ?? 0]));
   const paidToVendor = new Map(vendorPayments.map((p) => [p.vendorId, p._sum.amount ?? 0]));
-  const since = monthStart();
+  const thisMonth = monthKey(new Date());
 
+  // Oldest first, ending with the current month. Months without sales stay at 0.
+  const trend = new Map<string, number>();
+  for (let i = TREND_MONTHS - 1; i >= 0; i--) trend.set(addMonths(`${thisMonth}-01`, -i).slice(0, 7), 0);
+
+  const salesByKind: Record<BookingKind, number> = { package: 0, hotel: 0, transport: 0, flight: 0, visa: 0 };
   const counts: Record<BookingKind, number> = { package: 0, hotel: 0, transport: 0, flight: 0, visa: 0 };
   const owedToVendor = new Map<string, number>();
   const dues: Due[] = [];
@@ -145,8 +153,12 @@ export async function getDashboardSummary(agencyId: string) {
 
   for (const b of bookings) {
     const totals = bookingTotals(b);
-    if (b.createdAt >= since) {
+    const month = monthKey(b.createdAt);
+    const monthSales = trend.get(month);
+    if (monthSales !== undefined) trend.set(month, monthSales + totals.sales);
+    if (month === thisMonth) {
       counts[b.kind] += 1;
+      salesByKind[b.kind] += totals.sales;
       sales += totals.sales;
       profit += totals.profit;
     }
@@ -155,6 +167,7 @@ export async function getDashboardSummary(agencyId: string) {
     if (due >= 1) {
       dues.push({
         id: b.id,
+        kind: b.kind,
         voucherNumber: b.voucherNumber,
         guestName: b.guestName,
         amount: due,
@@ -177,6 +190,8 @@ export async function getDashboardSummary(agencyId: string) {
     receivable: dues.reduce((sum, d) => sum + d.amount, 0),
     payable,
     counts,
+    salesByKind,
+    salesByMonth: Array.from(trend, ([month, amount]) => ({ month, amount })),
     inquiries,
     unpaidBookings: dues.length,
     topDues: dues.slice(0, DUES_SHOWN),

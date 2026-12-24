@@ -92,7 +92,7 @@ export function SidebarLogoutButton() {
   return (
     <button
       title={collapsed ? "Log out" : undefined}
-      className={`text-sm font-semibold text-[#D2232A] hover:text-white transition ${
+      className={`text-sm font-semibold text-white/80 hover:text-white transition ${
         collapsed ? "flex h-10 w-10 items-center justify-center rounded-lg mx-auto hover:bg-white/5" : "w-full text-left"
       }`}
     >
