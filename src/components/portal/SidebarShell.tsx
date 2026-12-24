@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { brandColors } from "@/src/lib/brandColors";
 import { SidebarContext } from "./SidebarContext";
 
 export default function SidebarShell({
@@ -43,7 +44,7 @@ export default function SidebarShell({
 
   return (
     <SidebarContext.Provider value={{ collapsed: collapsed && !drawerOpen }}>
-      <div className="flex min-h-screen" style={{ ["--agency-color" as string]: primaryColor }}>
+      <div className="flex min-h-screen" style={brandColors(primaryColor)}>
         {drawerOpen && (
           <div aria-hidden className="fixed inset-0 z-40 bg-black/50 md:hidden" onClick={() => setDrawerOpen(false)} />
         )}
@@ -52,7 +53,7 @@ export default function SidebarShell({
           onClick={(e) => {
             if ((e.target as HTMLElement).closest("a")) setDrawerOpen(false);
           }}
-          className={`fixed inset-y-0 left-0 z-50 h-dvh w-64 shrink-0 bg-ink text-white flex flex-col transition-[width,translate] duration-200 ease-out md:visible md:sticky md:top-0 md:z-auto md:h-screen md:translate-x-0 ${
+          className={`fixed inset-y-0 left-0 z-50 h-dvh w-64 shrink-0 bg-brand-deep text-white flex flex-col transition-[width,translate] duration-200 ease-out md:visible md:sticky md:top-0 md:z-auto md:h-screen md:translate-x-0 ${
             drawerOpen ? "" : "invisible -translate-x-full"
           } ${collapsed ? "md:w-16" : "md:w-64"}`}
         >
@@ -81,8 +82,8 @@ export default function SidebarShell({
         {/* min-w-0 is load-bearing: without it a wide manage table forces the
             flex item past the viewport and squeezes the sidebar instead of
             scrolling itself. */}
-        <main className="flex-1 min-w-0 bg-mist flex flex-col min-h-screen">
-          <div className="sticky top-0 z-30 bg-ink p-2 md:hidden">
+        <main className="flex-1 min-w-0 bg-brand-wash flex flex-col min-h-screen">
+          <div className="sticky top-0 z-30 bg-brand-deep p-2 md:hidden">
             <button
               type="button"
               onClick={() => setDrawerOpen(true)}

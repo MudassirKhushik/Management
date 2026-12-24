@@ -10,7 +10,7 @@ function formatSegment(seg: string) {
 
 export function PortalHeader() {
   const pathname = usePathname() || "/portal";
-  const { agencyName, primaryColor } = useAgencyTheme();
+  const { agencyName } = useAgencyTheme();
 
   const segments = pathname.split("/").filter(Boolean).slice(1); // drop leading "portal"
   const parts = ["Dashboard", ...segments.map(formatSegment)];
@@ -26,7 +26,7 @@ export function PortalHeader() {
         ))}
       </nav>
       {agencyName && (
-        <div className="text-xs font-semibold uppercase tracking-wide" style={{ color: primaryColor }}>
+        <div className="text-xs font-semibold uppercase tracking-wide text-brand">
           {agencyName}
         </div>
       )}

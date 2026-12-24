@@ -17,15 +17,15 @@ export function SalesByType({ sales }: { sales: Record<BookingKind, number> }) {
         {largest > 0 && best ? `Most sales this month: ${best.name}` : "Sales by type this month"}
       </h2>
       <ul className="mt-4 space-y-3">
-        {BOOKING_TYPES.map(({ kind, name, color }) => (
+        {BOOKING_TYPES.map(({ kind, name }) => (
           <li key={kind} className="flex items-center gap-3 text-sm">
-            <KindIcon kind={kind} />
+            <KindIcon kind={kind} tone="brand" />
             <span className="w-20 shrink-0 text-ink">{name}</span>
             <span className="flex min-w-0 flex-1 items-center gap-2">
               <span
                 aria-hidden
-                className="h-5 rounded-r"
-                style={{ width: `${percent(sales[kind], largest) * 0.62}%`, backgroundColor: color }}
+                className="h-5 rounded-r bg-brand"
+                style={{ width: `${percent(sales[kind], largest) * 0.62}%` }}
               />
               <span className="shrink-0 font-semibold tabular-nums text-ink">{formatPKR(sales[kind])}</span>
             </span>
@@ -51,7 +51,7 @@ export function SalesTrend({ months }: { months: { month: string; amount: number
             <span aria-hidden className="mb-1 text-xs font-semibold tabular-nums text-ink">{formatShort(amount)}</span>
             <span
               aria-hidden
-              className="w-6 rounded-t bg-ink"
+              className="w-6 rounded-t bg-brand"
               style={{ height: `${percent(amount, largest) * 0.85}%` }}
             />
           </li>

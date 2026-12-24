@@ -7,14 +7,24 @@
   --color-tct-red: #D2232A;
   --color-tct-cream: #EDEAE3;
   --color-tct-gray: #7C7C7C;
-  /* Portal: airport signage. Ink and sign yellow belong to the product; each
-     agency's own colour is only the accent (--agency-color). */
-  --color-ink: #13233F;
-  --color-ink-soft: #1E3357;
-  --color-sign: #FFC629;
-  --color-mist: #EDF1F6;
+  --color-ink: #1C1C1E;
   --font-display: "Big Shoulders Display", sans-serif;
   --font-sans: "Inter", sans-serif;
+}
+
+/* Set per agency by src/lib/brandColors.ts; these are only the fallbacks. */
+:root {
+  --brand: #D2232A;
+  --brand-deep: #7E1519;
+  --brand-tint: #F9E0E1;
+  --brand-wash: #FCF2F2;
+}
+
+@theme inline {
+  --color-brand: var(--brand);
+  --color-brand-deep: var(--brand-deep);
+  --color-brand-tint: var(--brand-tint);
+  --color-brand-wash: var(--brand-wash);
 }
 
 body {
@@ -59,6 +69,6 @@ body {
 
   th {
     text-align: left;
-    background-color: var(--color-mist);
+    background-color: var(--brand-wash);
   }
 }
