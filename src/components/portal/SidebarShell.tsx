@@ -15,6 +15,8 @@ export default function SidebarShell({
   children: React.ReactNode;
 }) {
   const [collapsed, setCollapsed] = useState(defaultCollapsed);
+  // Below the md breakpoint the sidebar is a drawer, always at full width.
+  const [drawerOpen, setDrawerOpen] = useState(false);
 
   const toggle = useCallback(() => {
     setCollapsed((prev) => {
@@ -33,18 +35,26 @@ export default function SidebarShell({
         e.preventDefault();
         toggle();
       }
+      if (e.key === "Escape") setDrawerOpen(false);
     }
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [toggle]);
 
   return (
-    <SidebarContext.Provider value={{ collapsed }}>
+    <SidebarContext.Provider value={{ collapsed: collapsed && !drawerOpen }}>
       <div className="flex min-h-screen" style={{ ["--agency-color" as string]: primaryColor }}>
+        {drawerOpen && (
+          <div aria-hidden className="fixed inset-0 z-40 bg-black/50 md:hidden" onClick={() => setDrawerOpen(false)} />
+        )}
         <aside
-          className={`shrink-0 bg-[#0E0E0E] text-white sticky top-0 h-screen flex flex-col transition-[width] duration-200 ease-out ${
-            collapsed ? "w-16" : "w-64"
-          }`}
+          id="portal-sidebar"
+          onClick={(e) => {
+            if ((e.target as HTMLElement).closest("a")) setDrawerOpen(false);
+          }}
+          className={`fixed inset-y-0 left-0 z-50 h-dvh w-64 shrink-0 bg-[#0E0E0E] text-white flex flex-col transition-[width,translate] duration-200 ease-out md:visible md:sticky md:top-0 md:z-auto md:h-screen md:translate-x-0 ${
+            drawerOpen ? "" : "invisible -translate-x-full"
+          } ${collapsed ? "md:w-16" : "md:w-64"}`}
         >
           {sidebar}
         </aside>
@@ -56,7 +66,7 @@ export default function SidebarShell({
           aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
           aria-expanded={!collapsed}
           title={`${collapsed ? "Expand" : "Collapse"} sidebar (Ctrl+B)`}
-          className="fixed top-24 z-50 flex h-9 w-6 items-center justify-center rounded-r-lg border border-l-0 border-black/10 bg-white text-gray-500 shadow-sm transition-[left] duration-200 ease-out hover:text-[#121212] hover:shadow-md"
+          className="fixed top-24 z-50 hidden md:flex h-9 w-6 items-center justify-center rounded-r-lg border border-l-0 border-black/10 bg-white text-gray-500 shadow-sm transition-[left] duration-200 ease-out hover:text-[#121212] hover:shadow-md"
           style={{ left: collapsed ? "4rem" : "16rem" }}
         >
           <svg
@@ -71,7 +81,23 @@ export default function SidebarShell({
         {/* min-w-0 is load-bearing: without it a wide manage table forces the
             flex item past the viewport and squeezes the sidebar instead of
             scrolling itself. */}
-        <main className="flex-1 min-w-0 bg-[#FAF9F6] flex flex-col min-h-screen">{children}</main>
+        <main className="flex-1 min-w-0 bg-[#FAF9F6] flex flex-col min-h-screen">
+          <div className="sticky top-0 z-30 bg-[#0E0E0E] p-2 md:hidden">
+            <button
+              type="button"
+              onClick={() => setDrawerOpen(true)}
+              aria-expanded={drawerOpen}
+              aria-controls="portal-sidebar"
+              className="flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-semibold text-white"
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
+                <path d="M4 6h16M4 12h16M4 18h16" />
+              </svg>
+              Menu
+            </button>
+          </div>
+          {children}
+        </main>
       </div>
     </SidebarContext.Provider>
   );
