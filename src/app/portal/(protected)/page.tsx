@@ -24,7 +24,7 @@ export default async function DashboardPage() {
 
   return (
     <div className="mx-auto max-w-7xl space-y-5 p-4 md:p-8">
-      <h1 className="font-display text-4xl font-bold text-brand-deep">{today}</h1>
+      <h1 className="font-display text-4xl font-bold text-ink">{today}</h1>
       <NewBooking />
       <Suspense fallback={<Loading />}>
         <Arrivals agencyId={agencyId} />
@@ -51,7 +51,7 @@ async function Summary({ agencyId }: { agencyId: string }) {
   const s = await getDashboardSummary(agencyId);
   return (
     <>
-      <dl className="grid grid-cols-1 gap-px overflow-hidden rounded-lg bg-brand-tint sm:grid-cols-2 xl:grid-cols-4">
+      <dl className="grid grid-cols-1 gap-px overflow-hidden rounded-lg bg-ink/10 sm:grid-cols-2 xl:grid-cols-4">
         <Figure label="Sales this month">{formatPKR(s.sales)}</Figure>
         <Figure label="Profit this month"><ProfitFigure profit={s.profit} /></Figure>
         <Figure label="To collect from clients">{formatPKR(s.receivable)}</Figure>
@@ -103,7 +103,7 @@ function Figure({ label, children }: { label: string; children: React.ReactNode 
   return (
     <div className="bg-white px-5 py-4">
       <dt className="text-sm text-gray-600">{label}</dt>
-      <dd className="mt-1 font-display text-3xl font-bold tabular-nums text-brand">{children}</dd>
+      <dd className="mt-1 font-display text-3xl font-bold tabular-nums text-ink">{children}</dd>
     </div>
   );
 }
@@ -129,7 +129,7 @@ type RowProps = {
 function Row({ href, icon, name, detail, value }: RowProps) {
   return (
     <li>
-      <Link href={href} className="flex items-center gap-3 px-5 py-2.5 hover:bg-brand-wash">
+      <Link href={href} className="flex items-center gap-3 px-5 py-2.5 hover:bg-paper">
         {icon}
         <span className="min-w-0 flex-1 truncate text-ink">
           {name}
@@ -142,5 +142,5 @@ function Row({ href, icon, name, detail, value }: RowProps) {
 }
 
 function Loading() {
-  return <div role="status" aria-label="Loading" className="h-56 animate-pulse rounded-lg bg-brand-tint" />;
+  return <div role="status" aria-label="Loading" className="h-56 animate-pulse rounded-lg bg-ink/5" />;
 }

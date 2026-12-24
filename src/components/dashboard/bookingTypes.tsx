@@ -19,15 +19,15 @@ export const BOOKING_TYPES: {
   { kind: "visa", name: "Visa", path: "/portal/visa-bookings", color: "#C7317A", Icon: IconVisa },
 ];
 
-// "own" = the type's own colour, "brand" = soft agency colour, "light" = on a brand panel.
-export function KindIcon({ kind, tone }: { kind: BookingKind; tone: "own" | "brand" | "light" }) {
+// "own" = the type's own colour, "brand" = soft agency colour, "solid" = full agency colour.
+export function KindIcon({ kind, tone }: { kind: BookingKind; tone: "own" | "brand" | "solid" }) {
   const type = BOOKING_TYPES.find((t) => t.kind === kind)!;
   if (tone === "own") return <IconTile color={type.color}><type.Icon /></IconTile>;
   return (
     <span
       aria-hidden
-      className={`flex size-8 shrink-0 items-center justify-center rounded text-brand ${
-        tone === "light" ? "bg-white" : "bg-brand-tint"
+      className={`flex size-8 shrink-0 items-center justify-center rounded ${
+        tone === "solid" ? "bg-brand text-white" : "bg-brand-tint text-brand"
       }`}
     >
       <type.Icon />

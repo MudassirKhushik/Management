@@ -4,7 +4,9 @@
 // Mumbai project. Run it yourself: npx tsx scripts/copyTokyoToMumbai.ts
 //
 // - Tokyo is only read, inside a read-only transaction.
-// - Mumbai must be empty; the rows are written in one transaction, all or nothing.
+// - Mumbai must be empty, apart from Super Admin logins made for testing. Those are
+//   replaced by the logins from Tokyo.
+// - The rows are written in one transaction, all or nothing.
 // - Secrets are typed in when asked. They are not shown, saved or logged.
 
 import { createInterface } from "node:readline";
@@ -53,7 +55,8 @@ async function count(db: Prisma.TransactionClient, table: string) {
 
 async function assertEmpty(db: Prisma.TransactionClient) {
   for (const table of TABLES) {
-    if ((await count(db, table)) > 0) {
+    const rows = table === "User" ? await db.user.count({ where: { agencyId: { not: null } } }) : await count(db, table);
+    if (rows > 0) {
       throw new Error(`Mumbai already has data in "${table}". Nothing was copied.`);
     }
   }
@@ -94,6 +97,7 @@ async function copyFiles(files: StoredFile[], mumbaiKey: string) {
 function writeMumbai(mumbai: PrismaClient, rows: Map<string, string>) {
   return mumbai.$transaction(async (tx) => {
     await assertEmpty(tx);
+    await tx.user.deleteMany({ where: { isSuperAdmin: true, agencyId: null } });
     for (const [table, data] of rows) {
       const expected = (JSON.parse(data) as unknown[]).length;
       await tx.$executeRawUnsafe(

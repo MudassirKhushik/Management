@@ -36,11 +36,11 @@ export function RailNavLink({
       aria-current={active ? "page" : undefined}
       className={`relative flex items-center rounded-lg text-sm transition-colors ${
         collapsed ? "justify-center h-11 w-11 mx-auto" : `gap-3 px-4 py-2.5 ${indent ? "pl-6" : ""}`
-      } ${active ? "bg-white/20 text-white font-semibold" : "text-white/85 hover:bg-white/10 hover:text-white"}`}
+      } ${active ? "bg-white/10 text-white font-semibold" : "text-white/85 hover:bg-white/10 hover:text-white"}`}
     >
       {active && (
         <span
-          className="absolute left-0 top-1/2 -translate-y-1/2 h-5 w-[3px] rounded-r bg-white"
+          className="absolute left-0 top-1/2 -translate-y-1/2 h-5 w-[3px] rounded-r bg-brand"
         />
       )}
       {icon && <span className="shrink-0">{icon}</span>}
@@ -74,7 +74,7 @@ export function SidebarBrand({ logoUrl, name }: { logoUrl: string | null; name: 
         <img
           src={logoUrl}
           alt={name}
-          // White plate: most logos share the agency colour and would vanish on this sidebar.
+          // White plate: logos with black text would vanish on a dark sidebar.
           className={`rounded bg-white object-contain ${collapsed ? "size-10 p-1" : "h-16 w-auto max-w-full px-2 py-1.5"}`}
         />
       ) : collapsed ? (

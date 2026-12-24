@@ -1,8 +1,8 @@
 // src/lib/brandColors.ts
 //
-// Builds the whole portal colour set from the one colour an agency picked, so
-// every agency sees its own brand. Any colour is safe to pick: shades that carry
-// white text are darkened until that text is readable.
+// The portal is black and white; the one colour an agency picked is its accent.
+// Any colour is safe to pick: the shade that carries white text is darkened until
+// that text is readable.
 
 const FALLBACK = "#D2232A";
 
@@ -43,9 +43,7 @@ export function brandColors(primaryColor: string | null | undefined) {
   const color = parse(/^#[0-9a-f]{6}$/i.test(primaryColor ?? "") ? primaryColor! : FALLBACK);
   return {
     "--agency-color": toHex(color),
-    "--brand": toHex(darkenFor(color, 4.6)), // panels, bars, icons
-    "--brand-deep": toHex(darkenFor(color, 10)), // sidebar
+    "--brand": toHex(darkenFor(color, 4.6)), // buttons, bars, icons
     "--brand-tint": toHex(mix(color, 255, 0.86)), // soft fills
-    "--brand-wash": toHex(mix(color, 255, 0.94)), // page background
   } as React.CSSProperties;
 }

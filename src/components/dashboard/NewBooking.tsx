@@ -4,10 +4,10 @@ import { BOOKING_TYPES } from "./bookingTypes";
 export function NewBooking() {
   return (
     <nav aria-labelledby="new-booking" className="overflow-hidden rounded-lg bg-white text-ink lg:flex">
-      <h2 id="new-booking" className="flex items-center bg-brand-deep px-5 py-3 font-display text-2xl font-bold text-white lg:w-52">
+      <h2 id="new-booking" className="flex items-center bg-ink px-5 py-3 font-display text-2xl font-bold text-white lg:w-52">
         New booking
       </h2>
-      <ul className="grid flex-1 grid-cols-5 divide-x divide-brand-tint">
+      <ul className="grid flex-1 grid-cols-5 divide-x divide-ink/10">
         {BOOKING_TYPES.map(({ kind, name, path, Icon }) => (
           <li key={kind}>
             <Link
