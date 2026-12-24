@@ -5,6 +5,7 @@
 // route files should only export HTTP handlers.
 // Validation happens here, BEFORE any database write.
 
+import { parseFlightTime } from "@/src/lib/flightTime";
 import { BadRequestError, int, num, optDate, reqDate, str } from "@/src/lib/validation";
 
 export function hotelRows(rows: any[] | undefined, defaultMealPlan: string | null) {
@@ -61,8 +62,8 @@ export function flightRows(rows: any[] | undefined) {
       pnr: row.pnr || null,
       departureAirport: str(row.departureAirport),
       arrivalAirport: str(row.arrivalAirport),
-      departureDateTime: reqDate(row.departureDateTime, `Flight ${n} departure`),
-      arrivalDateTime: reqDate(row.arrivalDateTime, `Flight ${n} arrival`),
+      departureDateTime: reqDate(parseFlightTime(row.departureDateTime), `Flight ${n} departure`),
+      arrivalDateTime: reqDate(parseFlightTime(row.arrivalDateTime), `Flight ${n} arrival`),
       travelClass: row.travelClass || null,
       adults: int(row.adults, `Flight ${n} adults`, 0),
       children: int(row.children, `Flight ${n} children`, 0),

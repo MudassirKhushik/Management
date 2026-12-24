@@ -1,77 +1,54 @@
-"use client";
+import Link from "next/link";
+import { SERVICES } from "@/src/config/agency-data";
+import type { Site } from "@/src/lib/site";
+import { siteLinks, WhatsAppLink } from "./shared";
 
-interface AgencyInfo {
-  name: string;
-  slug: string;
-  city: string | null;
-  primaryColor: string | null;
-  logoUrl: string | null;
-}
-
-interface SiteFooterProps {
-  agency: AgencyInfo;
-}
-
-export function SiteFooter({ agency }: SiteFooterProps) {
-  const currentYear = new Date().getFullYear();
-  const accentColor = agency?.primaryColor || "#D2232A";
-
+export function SiteFooter({ site, base }: { site: Site; base: string }) {
+  const branches = site.branches?.split("\n").map((b) => b.trim()).filter(Boolean) ?? [];
+  const heading = "mb-5 text-lg font-semibold text-white";
   return (
-    <footer className="bg-[#121212] text-[#b8b8b8] border-t border-[#2a2a2a]">
-      <div className="max-w-6xl mx-auto px-6 py-12 md:py-16">
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
-          {/* Brand Column */}
-          <div className="col-span-1 md:col-span-2">
-            <h2 className="text-2xl font-black uppercase text-white mb-4">
-              {agency?.name || "Agency"}
-            </h2>
-            <p className="text-sm max-w-sm leading-relaxed">
-              Trusted travel partners for Hajj, Umrah, and international tours.
-              Personalized service from {agency?.city || "Pakistan"} to the world.
-            </p>
-          </div>
-          
-          {/* Quick Links */}
-          <div>
-            <h4 className="text-white font-semibold uppercase text-sm tracking-wider mb-4">Quick Links</h4>
-            <ul className="space-y-2 text-sm">
-              <li><a href="#about" className="hover:text-white transition-colors">About Us</a></li>
-              <li><a href="#packages" className="hover:text-white transition-colors">Packages</a></li>
-              <li><a href="#faq" className="hover:text-white transition-colors">FAQ</a></li>
-              <li><a href="#contact" className="hover:text-white transition-colors">Contact</a></li>
-            </ul>
-          </div>
-          
-          {/* Social Links */}
-          <div>
-            <h4 className="text-white font-semibold uppercase text-sm tracking-wider mb-4">Follow Us</h4>
-            <div className="flex gap-4">
-              <a href="#" className="hover:text-white transition-colors" aria-label="Facebook">
-                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"></path></svg>
-              </a>
-              <a href="#" className="hover:text-white transition-colors" aria-label="Instagram">
-                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line></svg>
-              </a>
-              <a href="#" className="hover:text-white transition-colors" aria-label="Twitter/X">
-                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 4l11.733 16h4.267l-11.733 -16z"></path><path d="M4 20l6.768 -6.768m2.46 -2.46l6.772 -6.772"></path></svg>
-              </a>
-            </div>
-          </div>
+    <footer className="bg-ink text-white/80">
+      <div className="mx-auto grid max-w-7xl gap-12 px-5 py-16 sm:grid-cols-2 md:px-8 md:py-20 lg:grid-cols-[1.6fr_1fr_1fr_1.4fr]">
+        <div>
+          {site.logoUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={site.logoUrl} alt={site.name} className="h-24 w-auto max-w-60 rounded-md bg-white object-contain p-3" />
+          ) : (
+            <p className="font-display text-4xl font-bold text-white">{site.name}</p>
+          )}
+          <p className="mt-5 max-w-xs">Umrah, flights, hotels, visas and transport, arranged as one trip{site.city ? ` from ${site.city}` : ""}.</p>
+          {site.licenseNo && <p className="mt-4">License no. {site.licenseNo}</p>}
         </div>
-        
-        <div className="border-t border-[#2a2a2a] mt-10 pt-8 text-center text-xs flex flex-col md:flex-row justify-between items-center gap-2">
-          <p>© {currentYear} {agency?.name || "Travel Agency"}. All rights reserved.</p>
-          <div className="flex gap-4">
-            <a href="#" className="hover:text-white transition-colors">Privacy</a>
-            <a href="#" className="hover:text-white transition-colors">Terms</a>
-          </div>
+        <nav aria-label="Footer">
+          <h2 className={heading}>Explore</h2>
+          <ul className="space-y-3">
+            {siteLinks(site, base).map((l) => <li key={l.name}><Link href={l.href} className="hover:text-white hover:underline">{l.name}</Link></li>)}
+          </ul>
+        </nav>
+        <div>
+          <h2 className={heading}>Services</h2>
+          <ul className="space-y-3">{SERVICES.map((s) => <li key={s.title}>{s.title}</li>)}</ul>
+        </div>
+        <div>
+          <h2 className={heading}>Contact</h2>
+          <ul className="space-y-3">
+            {site.whatsappNumber && (
+              <li>WhatsApp <WhatsAppLink site={site} className="font-semibold text-white underline underline-offset-4">{site.whatsappNumber}</WhatsAppLink></li>
+            )}
+            {site.address && <li className="whitespace-pre-line">{site.address}</li>}
+            {branches.map((b) => <li key={b}>{b}</li>)}
+            {!site.whatsappNumber && !site.address && branches.length === 0 && (
+              <li><Link href={`${base}/#packages`} className="underline underline-offset-4">Ask about a package</Link> and we will call you.</li>
+            )}
+          </ul>
+        </div>
+      </div>
+      <div className="border-t border-white/20">
+        <div className="mx-auto flex max-w-7xl flex-wrap justify-between gap-x-8 gap-y-2 px-5 py-6 text-sm md:px-8">
+          <p>© {new Date().getFullYear()} {site.name}</p>
+          <p>Website by MY Digital Solutions</p>
         </div>
       </div>
     </footer>
   );
 }
-
-// -------------------------------------------------------------
-// 🚨 THIS WAS MISSING! DO NOT DELETE THIS LINE 🚨
-export default SiteFooter;
-// -------------------------------------------------------------

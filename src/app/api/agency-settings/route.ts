@@ -4,7 +4,7 @@ import { NextResponse } from "next/server";
 import { auth } from "../../../../auth";
 import { prisma } from "@/src/lib/prisma";
 import { routeError } from "@/src/lib/validation";
-import { normalizeWhatsApp } from "@/src/lib/whatsapp";
+import { readWhatsApp } from "@/src/lib/whatsapp";
 
 export async function GET() {
   const session = await auth();
@@ -63,7 +63,7 @@ export async function PUT(request: Request) {
   // undefined = field not sent, so Prisma leaves the saved number unchanged
   let whatsappNumber: string | null | undefined;
   try {
-    if (body.whatsappNumber !== undefined) whatsappNumber = normalizeWhatsApp(body.whatsappNumber);
+    if (body.whatsappNumber !== undefined) whatsappNumber = readWhatsApp(body.whatsappNumber);
   } catch (error) {
     return routeError(error, "agency-settings PUT");
   }

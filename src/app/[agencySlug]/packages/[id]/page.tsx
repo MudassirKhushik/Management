@@ -1,51 +1,51 @@
-"use client";
- 
-import { useEffect, useState } from "react";
-import { useParams } from "next/navigation";
+import type { Metadata } from "next";
 import Link from "next/link";
- 
-type Package = {
-  id: string;
-  title: string;
-  description: string;
-  imageUrl: string | null;
-};
- 
-export default function PackageDetailsPage() {
-  const params = useParams();
-  const agencySlug = params.agencySlug as string;
-  const id = params.id as string;
- 
-  const [pkg, setPkg] = useState<Package | null>(null);
-  const [loading, setLoading] = useState(true);
- 
-  useEffect(() => {
-    async function loadPackage() {
-      const res = await fetch(`/api/packages?agencySlug=${agencySlug}`);
-      const all: Package[] = await res.json();
-      setPkg(all.find((p) => p.id === id) || null);
-      setLoading(false);
-    }
-    loadPackage();
-  }, [agencySlug, id]);
- 
-  if (loading) return <p className="max-w-2xl mx-auto p-6 text-gray-500">Loading...</p>;
-  if (!pkg) return <p className="max-w-2xl mx-auto p-6 text-gray-500">Package not found.</p>;
- 
+import { notFound } from "next/navigation";
+import { InquiryForm } from "@/src/components/agency/InquiryForm";
+import { WhatsAppLink } from "@/src/components/agency/shared";
+import { getSite, getSiteBase } from "@/src/lib/site";
+
+type Props = { params: Promise<{ agencySlug: string; id: string }> };
+
+async function findPackage(params: Props["params"]) {
+  const { agencySlug, id } = await params;
+  const site = await getSite(agencySlug);
+  const pkg = site?.packages.find((p) => p.id === id);
+  return site && pkg ? { site, pkg } : null;
+}
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const found = await findPackage(params);
+  return found ? { title: found.pkg.title, description: found.pkg.description.slice(0, 160) } : {};
+}
+
+export default async function PackagePage({ params }: Props) {
+  const found = await findPackage(params);
+  if (!found) notFound();
+  const { site, pkg } = found;
+  const base = await getSiteBase(site.slug);
+
   return (
-    <main className="max-w-2xl mx-auto p-6">
-      {pkg.imageUrl && (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={pkg.imageUrl} alt={pkg.title} className="w-full h-64 object-cover rounded mb-4" />
-      )}
-      <h1 className="text-2xl font-bold mb-2">{pkg.title}</h1>
-      <p className="text-gray-700 mb-6">{pkg.description}</p>
-      <Link
-        href={`/${agencySlug}/book/${pkg.id}`}
-        className="inline-block bg-black text-white px-4 py-2 rounded"
-      >
-        Book Package
-      </Link>
-    </main>
+    <article className="mx-auto max-w-7xl px-5 py-10 md:px-8 md:py-16">
+      <Link href={`${base}/#packages`} className="font-medium text-ink underline underline-offset-4 hover:text-brand">All packages</Link>
+      <div className="mt-6 grid gap-10 lg:grid-cols-[1.6fr_1fr] lg:gap-16">
+        <div>
+          <h1 className="font-display text-5xl font-bold leading-none text-ink md:text-7xl">{pkg.title}</h1>
+          {pkg.imageUrl && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={pkg.imageUrl} alt="" className="mt-8 max-h-[34rem] w-full rounded-lg object-cover" />
+          )}
+          <p className="mt-8 max-w-prose whitespace-pre-line text-lg text-gray-700">{pkg.description}</p>
+        </div>
+        <aside className="self-start rounded-lg bg-ink p-6 text-white md:p-8 lg:sticky lg:top-28">
+          <h2 className="font-display text-3xl font-bold">Ask about this package</h2>
+          <p className="mt-2 text-white/80">Leave your number and we will call you with dates and prices.</p>
+          <InquiryForm packageId={pkg.id} />
+          <WhatsAppLink site={site} about={pkg.title} className="mt-4 block rounded-md border border-white/60 px-6 py-3.5 text-center font-semibold text-white hover:bg-white hover:text-ink">
+            Ask on WhatsApp
+          </WhatsAppLink>
+        </aside>
+      </div>
+    </article>
   );
 }

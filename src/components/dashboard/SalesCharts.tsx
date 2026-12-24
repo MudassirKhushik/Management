@@ -1,7 +1,7 @@
-import type { BookingKind } from "@/src/lib/dashboard";
+import type { BookingKind } from "@/src/lib/bookingKinds";
 import { formatPKR, formatShort } from "@/src/lib/formatMoney";
 import { BOOKING_TYPES, KindIcon } from "./bookingTypes";
-import { Panel } from "./Panel";
+import { Panel } from "@/src/components/portal/Panel";
 
 // Share of the largest value, 0-100. Negative totals (a discount above the price) draw no bar.
 function percent(value: number, largest: number) {

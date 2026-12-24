@@ -9,18 +9,20 @@ import { GlobalHeaderData, CURRENCIES } from "@/src/lib/sharedBookingFields";
 import { COUNTRIES } from "@/src/lib/countryList";
 
 const inputClass =
-  "w-full rounded-lg border border-gray-200 px-3.5 py-2.5 text-sm focus:outline-none transition-colors";
-const labelClass = "block text-xs font-semibold uppercase tracking-wide text-gray-500 mb-1.5";
+  "w-full border bg-white text-sm";
+const labelClass = "mb-1.5 block text-sm font-medium text-gray-700";
 
 type Props = {
+  // Only hotel bookings can be billed in a foreign currency.
+  chooseCurrency?: boolean;
   value: GlobalHeaderData;
   onChange: (field: keyof GlobalHeaderData, newValue: string) => void;
 };
 
-export default function GlobalHeaderFields({ value, onChange }: Props) {
+export default function GlobalHeaderFields({ value, onChange, chooseCurrency = false }: Props) {
   return (
-    <section className="bg-white rounded-2xl shadow-sm border border-gray-100 p-5">
-      <h2 className="text-xs font-bold uppercase tracking-widest mb-4" style={{ color: "var(--agency-color)" }}>
+    <section className="rounded-xl border border-ink/10 bg-white shadow-xs p-5">
+      <h2 className="text-base font-semibold text-ink mb-4">
         Customer Details
       </h2>
 
@@ -84,18 +86,20 @@ export default function GlobalHeaderFields({ value, onChange }: Props) {
           />
         </div>
 
-        <div>
-          <label className={labelClass}>Currency</label>
-          <select
-            className={inputClass}
-            value={value.currency}
-            onChange={(e) => onChange("currency", e.target.value)}
-          >
-            {CURRENCIES.map((currency) => (
-              <option key={currency} value={currency}>{currency}</option>
-            ))}
-          </select>
-        </div>
+        {chooseCurrency && (
+          <div>
+            <label className={labelClass}>Currency</label>
+            <select
+              className={inputClass}
+              value={value.currency}
+              onChange={(e) => onChange("currency", e.target.value)}
+            >
+              {CURRENCIES.map((currency) => (
+                <option key={currency} value={currency}>{currency}</option>
+              ))}
+            </select>
+          </div>
+        )}
       </div>
     </section>
   );

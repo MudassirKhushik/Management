@@ -53,7 +53,7 @@ export default function SidebarShell({
           onClick={(e) => {
             if ((e.target as HTMLElement).closest("a")) setDrawerOpen(false);
           }}
-          className={`fixed inset-y-0 left-0 z-50 h-dvh w-64 shrink-0 bg-ink text-white flex flex-col transition-[width,translate] duration-200 ease-out md:visible md:sticky md:top-0 md:z-auto md:h-screen md:translate-x-0 ${
+          className={`print:hidden fixed inset-y-0 left-0 z-50 h-dvh w-64 shrink-0 bg-ink text-white flex flex-col transition-[width,translate] duration-200 ease-out md:visible md:sticky md:top-0 md:z-auto md:h-screen md:translate-x-0 ${
             drawerOpen ? "" : "invisible -translate-x-full"
           } ${collapsed ? "md:w-16" : "md:w-64"}`}
         >
@@ -67,7 +67,7 @@ export default function SidebarShell({
           aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
           aria-expanded={!collapsed}
           title={`${collapsed ? "Expand" : "Collapse"} sidebar (Ctrl+B)`}
-          className="fixed top-24 z-50 hidden md:flex h-9 w-6 items-center justify-center rounded-r-lg border border-l-0 border-black/10 bg-white text-gray-500 shadow-sm transition-[left] duration-200 ease-out hover:text-[#121212] hover:shadow-md"
+          className="fixed top-24 z-50 hidden md:flex print:hidden h-9 w-6 items-center justify-center rounded-r-lg border border-l-0 border-black/10 bg-white text-gray-500 shadow-sm transition-[left] duration-200 ease-out hover:text-[#121212] hover:shadow-md"
           style={{ left: collapsed ? "4rem" : "16rem" }}
         >
           <svg
@@ -82,8 +82,8 @@ export default function SidebarShell({
         {/* min-w-0 is load-bearing: without it a wide manage table forces the
             flex item past the viewport and squeezes the sidebar instead of
             scrolling itself. */}
-        <main className="flex-1 min-w-0 bg-paper flex flex-col min-h-screen">
-          <div className="sticky top-0 z-30 bg-ink p-2 md:hidden">
+        <main className="flex-1 min-w-0 bg-paper print:bg-white flex flex-col min-h-screen">
+          <div className="sticky top-0 z-30 bg-ink p-2 md:hidden print:hidden">
             <button
               type="button"
               onClick={() => setDrawerOpen(true)}

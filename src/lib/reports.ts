@@ -1,0 +1,173 @@
+// src/lib/reports.ts
+//
+// The figures behind the report pages. All money is PKR. Dates are Pakistani
+// calendar dates ("YYYY-MM-DD") and ranges include both ends.
+//
+// A booking counts on the day it was entered; money counts on the day it was
+// received or paid. So sales and cash of one day are different things.
+
+import { prisma } from "@/src/lib/prisma";
+import { loadAllBookings, loadPaid, UNPAID, type Booking } from "@/src/lib/bookings";
+import { ALL_KINDS, type BookingKind } from "@/src/lib/bookingKinds";
+import { dayStart, nextDay } from "@/src/lib/pakistanTime";
+import { toDay, todayInPakistan } from "@/src/lib/subscription";
+import { getVendorBalances } from "@/src/lib/vendorHelpers";
+
+export type Range = { from: string; to: string };
+
+export type Receipt = { id: string; date: string; name: string; reference: string | null; method: string; amount: number };
+
+const sum = <T,>(rows: T[], value: (row: T) => number) => rows.reduce((total, row) => total + value(row), 0);
+
+export async function getPeriod(agencyId: string, { from, to }: Range) {
+  const calendar = { gte: new Date(from), lt: new Date(nextDay(to)) };
+  const [bookings, payments, vendorPayments, expenses] = await Promise.all([
+    loadAllBookings(agencyId, { createdAt: { gte: dayStart(from), lt: dayStart(nextDay(to)) } }),
+    prisma.payment.findMany({
+      where: { agencyId, paidOn: calendar },
+      include: { bankAccount: { select: { bankName: true, accountName: true } } },
+      orderBy: { paidOn: "asc" },
+    }),
+    prisma.vendorPayment.findMany({
+      where: { agencyId, paidOn: calendar },
+      include: { vendor: { select: { name: true, vendorCode: true } } },
+      orderBy: { paidOn: "asc" },
+    }),
+    prisma.expense.findMany({ where: { agencyId, spentOn: calendar }, orderBy: { spentOn: "asc" } }),
+  ]);
+
+  // A payment may belong to a booking entered before this period.
+  const known = new Map(bookings.map((b) => [b.id, b]));
+  const missing = [...new Set(payments.map((p) => p.bookingId))].filter((id) => !known.has(id));
+  if (missing.length > 0) {
+    for (const b of await loadAllBookings(agencyId, { id: { in: missing } })) known.set(b.id, b);
+  }
+
+  const receipts: Receipt[] = payments.map((p) => {
+    const booking = known.get(p.bookingId);
+    return {
+      id: p.id,
+      date: toDay(p.paidOn),
+      name: booking?.guestName ?? "Deleted booking",
+      reference: booking?.voucherNumber ?? null,
+      method: p.bankAccountId ? p.bankAccount?.bankName || p.bankAccount?.accountName || "Bank" : "Cash",
+      amount: p.amount * (booking?.rate ?? 1),
+    };
+  });
+
+  const paidOut = vendorPayments.map((p) => ({
+    id: p.id,
+    date: toDay(p.paidOn),
+    name: p.vendor.name,
+    reference: p.vendor.vendorCode,
+    method: p.note ?? "",
+    amount: p.amount,
+  }));
+
+  const spent = expenses.map((e) => ({
+    id: e.id,
+    date: toDay(e.spentOn),
+    category: e.category,
+    note: e.note,
+    amount: Number(e.amount),
+  }));
+
+  const totals = {
+    sales: sum(bookings, (b) => b.sales),
+    cost: sum(bookings, (b) => b.cost),
+    grossProfit: sum(bookings, (b) => b.profit),
+    received: sum(receipts, (r) => r.amount),
+    paidToVendors: sum(paidOut, (p) => p.amount),
+    expenses: sum(spent, (e) => e.amount),
+  };
+  return {
+    bookings,
+    receipts,
+    paidOut,
+    expenses: spent,
+    totals: {
+      ...totals,
+      netProfit: totals.grossProfit - totals.expenses,
+      netCash: totals.received - totals.paidToVendors - totals.expenses,
+    },
+  };
+}
+
+export type Period = Awaited<ReturnType<typeof getPeriod>>;
+
+// Adds up `amount` per name, largest first.
+export function totalsBy<T>(rows: T[], name: (row: T) => string, amount: (row: T) => number) {
+  const totals = new Map<string, number>();
+  for (const row of rows) totals.set(name(row), (totals.get(name(row)) ?? 0) + amount(row));
+  return Array.from(totals, ([name, amount]) => ({ name, amount })).sort((a, b) => b.amount - a.amount);
+}
+
+export function totalsByKind(bookings: Booking[]) {
+  return ALL_KINDS.map((kind: BookingKind) => {
+    const own = bookings.filter((b) => b.kind === kind);
+    return {
+      kind,
+      count: own.length,
+      sales: sum(own, (b) => b.sales),
+      cost: sum(own, (b) => b.cost),
+      profit: sum(own, (b) => b.profit),
+    };
+  });
+}
+
+export function totalsByDay(period: Period, { from, to }: Range) {
+  const days: { date: string; bookings: number; sales: number; profit: number; received: number; out: number }[] = [];
+  for (let date = from; date <= to; date = nextDay(date)) {
+    const own = period.bookings.filter((b) => todayInPakistan(b.createdAt) === date);
+    const on = <T extends { date: string; amount: number }>(rows: T[]) =>
+      sum(rows.filter((r) => r.date === date), (r) => r.amount);
+    days.push({
+      date,
+      bookings: own.length,
+      sales: sum(own, (b) => b.sales),
+      profit: sum(own, (b) => b.profit),
+      received: on(period.receipts),
+      out: on(period.paidOut) + on(period.expenses),
+    });
+  }
+  return days;
+}
+
+export const AGES = ["0 to 30 days", "31 to 60 days", "Over 60 days"] as const;
+
+export async function getOutstanding(agencyId: string) {
+  const [unpaid, balances, vendors] = await Promise.all([
+    loadAllBookings(agencyId, { OR: UNPAID }),
+    getVendorBalances(agencyId),
+    prisma.vendor.findMany({ where: { agencyId }, select: { id: true, name: true, vendorCode: true, phone: true } }),
+  ]);
+  const paid = await loadPaid(agencyId, unpaid);
+  const today = Date.parse(todayInPakistan());
+
+  const clients = unpaid
+    .map((b) => {
+      const days = Math.round((today - Date.parse(todayInPakistan(b.createdAt))) / 86_400_000);
+      return {
+        id: b.id,
+        kind: b.kind,
+        voucherNumber: b.voucherNumber,
+        guestName: b.guestName,
+        mobileNo: b.mobileNo,
+        agentName: b.agentName,
+        total: b.sales,
+        paid: paid(b) * b.rate,
+        due: (b.net - paid(b)) * b.rate,
+        days,
+        age: AGES[days <= 30 ? 0 : days <= 60 ? 1 : 2],
+      };
+    })
+    .filter((c) => c.due >= 1)
+    .sort((a, b) => b.days - a.days);
+
+  const payable = vendors
+    .map((v) => ({ ...v, balance: balances.get(v.id)?.remaining ?? 0 }))
+    .filter((v) => v.balance >= 1)
+    .sort((a, b) => b.balance - a.balance);
+
+  return { clients, payable };
+}

@@ -4,29 +4,15 @@
 // browser receives a few totals instead of every booking. All money is PKR.
 
 import { prisma } from "@/src/lib/prisma";
+import { loadAllBookings, loadPaid, UNPAID } from "@/src/lib/bookings";
+import { BOOKING_KINDS, type BookingKind } from "@/src/lib/bookingKinds";
 import { calendarDay, lastMonthToDate, monthKey, monthStart } from "@/src/lib/pakistanTime";
 import { addMonths } from "@/src/lib/subscription";
-import {
-  calculateFooterTotals,
-  calculatePackageLineItems,
-  sumLineItems,
-  type PackageSectionsForCalc,
-} from "@/src/lib/pricingCalculations";
+import { getVendorBalances } from "@/src/lib/vendorHelpers";
 
 export const UPCOMING_DAYS = 30;
 const DUES_SHOWN = 50;
 const TREND_MONTHS = 6;
-
-export type BookingKind = "package" | "hotel" | "transport" | "flight" | "visa";
-
-export type Due = {
-  id: string;
-  kind: BookingKind;
-  voucherNumber: string | null;
-  guestName: string;
-  amount: number;
-  href: string;
-};
 
 export type ArrivalEvent = {
   id: string;
@@ -39,166 +25,65 @@ export type ArrivalEvent = {
   href: string;
 };
 
-const PATHS: Record<BookingKind, string> = {
-  package: "/portal/travelers",
-  hotel: "/portal/hotel-bookings",
-  transport: "/portal/transport-bookings",
-  flight: "/portal/flight-bookings",
-  visa: "/portal/visa-bookings",
-};
-
-type VendorRow = { vendorId: string | null };
-
-type Booking = {
-  kind: BookingKind;
-  id: string;
-  voucherNumber: string | null;
-  guestName: string;
-  createdAt: Date;
-  discount: number;
-  vatPercent: number;
-  hotelRate: number; // PKR per unit of the hotel rows' currency
-  paymentRate: number; // PKR per unit of what the client pays in
-  sections: {
-    hotels?: (NonNullable<PackageSectionsForCalc["hotels"]>[number] & VendorRow)[];
-    transportSegments?: (NonNullable<PackageSectionsForCalc["transportSegments"]>[number] & VendorRow)[];
-    flightSegments?: (NonNullable<PackageSectionsForCalc["flightSegments"]>[number] & VendorRow)[];
-    visaEntries?: (NonNullable<PackageSectionsForCalc["visaEntries"]>[number] & VendorRow)[];
-  };
-};
-
-async function loadBookings(agencyId: string): Promise<Booking[]> {
-  const where = { agencyId };
-  const [packages, hotels, transports, flights, visas] = await Promise.all([
-    prisma.packageBooking.findMany({
-      where,
-      include: { hotels: true, transportSegments: true, flightSegments: true, visaEntries: true },
-    }),
-    prisma.hotelBooking.findMany({ where, include: { hotels: true } }),
-    prisma.transportBooking.findMany({ where, include: { segments: true } }),
-    prisma.flightBooking.findMany({ where, include: { segments: true } }),
-    prisma.visaBooking.findMany({ where, include: { entries: true } }),
-  ]);
-
-  return [
-    // A package is billed in PKR; only its hotel rows are in foreign currency.
-    ...packages.map((b) => ({
-      ...b, kind: "package" as const, hotelRate: b.exchangeRate || 1, paymentRate: 1, sections: b,
-    })),
-    // A hotel booking is billed and paid in its own currency, discount included.
-    ...hotels.map((b) => ({
-      ...b, kind: "hotel" as const, hotelRate: 1, paymentRate: b.exchangeRate || 1, sections: { hotels: b.hotels },
-    })),
-    ...transports.map((b) => ({
-      ...b, kind: "transport" as const, hotelRate: 1, paymentRate: 1, sections: { transportSegments: b.segments },
-    })),
-    ...flights.map((b) => ({
-      ...b, kind: "flight" as const, hotelRate: 1, paymentRate: 1, sections: { flightSegments: b.segments },
-    })),
-    ...visas.map((b) => ({
-      ...b, kind: "visa" as const, hotelRate: 1, paymentRate: 1, sections: { visaEntries: b.entries },
-    })),
-  ];
-}
-
-function bookingTotals(b: Booking) {
-  const totals = calculateFooterTotals({
-    ...sumLineItems(calculatePackageLineItems(b.sections, b.hotelRate)),
-    discount: b.discount,
-    vatPercent: b.vatPercent,
-  });
-  return { sales: totals.netTotal * b.paymentRate, profit: totals.profit * b.paymentRate };
-}
-
-// What each vendor is owed for the rows of one booking.
-function addVendorCosts(owed: Map<string, number>, b: Booking) {
-  const { hotels = [], transportSegments = [], flightSegments = [], visaEntries = [] } = b.sections;
-  const add = (row: VendorRow, sections: PackageSectionsForCalc) => {
-    if (!row.vendorId) return;
-    const cost = sumLineItems(calculatePackageLineItems(sections, b.hotelRate)).grossBuying * b.paymentRate;
-    owed.set(row.vendorId, (owed.get(row.vendorId) ?? 0) + cost);
-  };
-  hotels.forEach((row) => add(row, { hotels: [row] }));
-  transportSegments.forEach((row) => add(row, { transportSegments: [row] }));
-  flightSegments.forEach((row) => add(row, { flightSegments: [row] }));
-  visaEntries.forEach((row) => add(row, { visaEntries: [row] }));
-}
-
 export async function getDashboardSummary(agencyId: string) {
-  const [bookings, payments, vendorPayments, inquiries] = await Promise.all([
-    loadBookings(agencyId),
-    prisma.payment.groupBy({
-      by: ["bookingType", "bookingId"],
-      where: { agencyId },
-      _sum: { amount: true },
-    }),
-    prisma.vendorPayment.groupBy({ by: ["vendorId"], where: { agencyId }, _sum: { amount: true } }),
+  const thisMonth = monthKey(new Date());
+  const firstMonth = addMonths(`${thisMonth}-01`, 1 - TREND_MONTHS).slice(0, 7);
+  const trendStart = monthStart(new Date(`${firstMonth}-02`));
+
+  // Old bookings that are fully paid change nothing here, so they are never read.
+  const [bookings, balances, inquiries] = await Promise.all([
+    loadAllBookings(agencyId, { OR: [{ createdAt: { gte: trendStart } }, ...UNPAID!] }),
+    getVendorBalances(agencyId),
     prisma.inquiry.count({ where: { agencyId, createdAt: { gte: monthStart() } } }),
   ]);
-
-  const paid = new Map(payments.map((p) => [`${p.bookingType}:${p.bookingId}`, p._sum.amount ?? 0]));
-  const paidToVendor = new Map(vendorPayments.map((p) => [p.vendorId, p._sum.amount ?? 0]));
-  const thisMonth = monthKey(new Date());
+  const paid = await loadPaid(agencyId, bookings);
 
   // Oldest first, ending with the current month. Months without sales stay at 0.
   const trend = new Map<string, number>();
-  for (let i = TREND_MONTHS - 1; i >= 0; i--) trend.set(addMonths(`${thisMonth}-01`, -i).slice(0, 7), 0);
+  for (let i = 0; i < TREND_MONTHS; i++) trend.set(addMonths(`${firstMonth}-01`, i).slice(0, 7), 0);
 
   const salesByKind: Record<BookingKind, number> = { package: 0, hotel: 0, transport: 0, flight: 0, visa: 0 };
-  const counts: Record<BookingKind, number> = { package: 0, hotel: 0, transport: 0, flight: 0, visa: 0 };
-  const owedToVendor = new Map<string, number>();
-  const dues: Due[] = [];
+  const counts: Record<BookingKind, number> = { ...salesByKind };
   const lastMonth = lastMonthToDate();
   let salesLastMonth = 0;
   let sales = 0;
   let profit = 0;
 
   for (const b of bookings) {
-    const totals = bookingTotals(b);
     const month = monthKey(b.createdAt);
     const monthSales = trend.get(month);
-    if (monthSales !== undefined) trend.set(month, monthSales + totals.sales);
-    if (b.createdAt >= lastMonth.from && b.createdAt < lastMonth.to) salesLastMonth += totals.sales;
+    if (monthSales !== undefined) trend.set(month, monthSales + b.sales);
+    if (b.createdAt >= lastMonth.from && b.createdAt < lastMonth.to) salesLastMonth += b.sales;
     if (month === thisMonth) {
       counts[b.kind] += 1;
-      salesByKind[b.kind] += totals.sales;
-      sales += totals.sales;
-      profit += totals.profit;
+      salesByKind[b.kind] += b.sales;
+      sales += b.sales;
+      profit += b.profit;
     }
-
-    const due = totals.sales - (paid.get(`${b.kind}:${b.id}`) ?? 0) * b.paymentRate;
-    if (due >= 1) {
-      dues.push({
-        id: b.id,
-        kind: b.kind,
-        voucherNumber: b.voucherNumber,
-        guestName: b.guestName,
-        amount: due,
-        href: `${PATHS[b.kind]}/${b.id}/view`,
-      });
-    }
-    addVendorCosts(owedToVendor, b);
   }
+
+  const dues = bookings
+    .map((b) => ({
+      id: b.id,
+      kind: b.kind,
+      voucherNumber: b.voucherNumber,
+      guestName: b.guestName,
+      amount: (b.net - paid(b)) * b.rate,
+      href: `${BOOKING_KINDS[b.kind].path}/${b.id}/view`,
+    }))
+    .filter((d) => d.amount >= 1)
+    .sort((a, b) => b.amount - a.amount);
 
   // Overpaid vendors do not reduce what is owed to the others.
-  let payable = 0;
-  let vendorsToPay = 0;
-  for (const [vendorId, owed] of owedToVendor) {
-    const balance = owed - (paidToVendor.get(vendorId) ?? 0);
-    if (balance >= 1) {
-      payable += balance;
-      vendorsToPay += 1;
-    }
-  }
+  const owing = [...balances.values()].filter((v) => v.remaining >= 1);
 
-  dues.sort((a, b) => b.amount - a.amount);
   return {
     sales,
     salesLastMonth, // same days of last month
     profit,
     receivable: dues.reduce((sum, d) => sum + d.amount, 0),
-    payable,
-    vendorsToPay,
+    payable: owing.reduce((sum, v) => sum + v.remaining, 0),
+    vendorsToPay: owing.length,
     counts,
     salesByKind,
     salesByMonth: Array.from(trend, ([month, amount]) => ({ month, amount })),
@@ -208,8 +93,10 @@ export async function getDashboardSummary(agencyId: string) {
   };
 }
 
-export async function getArrivals(agencyId: string): Promise<ArrivalEvent[]> {
-  const range = { gte: calendarDay(0), lt: calendarDay(UPCOMING_DAYS + 1) };
+export async function getArrivals(
+  agencyId: string,
+  range = { gte: calendarDay(0), lt: calendarDay(UPCOMING_DAYS + 1) }
+): Promise<ArrivalEvent[]> {
   const guest = { select: { guestName: true } };
 
   const [stays, transfers, flights] = await Promise.all([
@@ -235,7 +122,7 @@ export async function getArrivals(agencyId: string): Promise<ArrivalEvent[]> {
   const day = (d: Date) => d.toISOString().slice(0, 10);
   const inRange = (d: Date) => d >= range.gte && d < range.lt;
   const link = (kind: BookingKind, id: string | null, packageId: string | null) =>
-    packageId ? `${PATHS.package}/${packageId}/view` : `${PATHS[kind]}/${id}/view`;
+    packageId ? `${BOOKING_KINDS.package.path}/${packageId}/view` : `${BOOKING_KINDS[kind].path}/${id}/view`;
 
   const events: ArrivalEvent[] = [];
   for (const s of stays) {

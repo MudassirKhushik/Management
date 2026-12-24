@@ -1,6 +1,7 @@
 import { auth } from "../auth";
 import { NextResponse } from "next/server";
 import { prisma } from "./lib/prisma";
+import { CUSTOM_DOMAIN_HEADER } from "./lib/siteHeader";
 import { getSubscriptionState } from "./lib/subscription";
 
 // ---------------------------------------------------------------------------
@@ -96,8 +97,15 @@ export default auth(async (req) => {
     const agencySlug = await resolveSlugForDomain(host);
     if (agencySlug) {
       const url = req.nextUrl.clone();
+      // Links shared before used "/<slug>/...", which only works on our own address.
+      if (pathname === `/${agencySlug}` || pathname.startsWith(`/${agencySlug}/`)) {
+        url.pathname = pathname.slice(agencySlug.length + 1) || "/";
+        return NextResponse.redirect(url);
+      }
       url.pathname = `/${agencySlug}${pathname}`;
-      return NextResponse.rewrite(url);
+      const headers = new Headers(req.headers);
+      headers.set(CUSTOM_DOMAIN_HEADER, "1"); // the site then links to "/packages", not "/<slug>/packages"
+      return NextResponse.rewrite(url, { request: { headers } });
     }
   }
 

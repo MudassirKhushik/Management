@@ -2,13 +2,14 @@
 
 "use client";
 
+import { formatAmount } from "@/src/lib/formatMoney";
 import { FlightRow, TRAVEL_CLASSES } from "@/src/lib/flightBookingTypes";
 import { calculateFlightSegmentTotals } from "@/src/lib/pricingCalculations";
 import VendorSelect from "@/src/components/booking/VendorSelect";
 
 const inputClass =
-  "w-full rounded-lg border border-gray-200 px-3.5 py-2.5 text-sm focus:outline-none transition-colors";
-const labelClass = "block text-xs font-semibold uppercase tracking-wide text-gray-500 mb-1.5";
+  "w-full border bg-white text-sm";
+const labelClass = "mb-1.5 block text-sm font-medium text-gray-700";
 
 export default function FlightSegmentFields({
   row,
@@ -39,12 +40,12 @@ export default function FlightSegmentFields({
   }
 
   return (
-    <div className="rounded-xl border border-gray-100 bg-gray-50/60 p-4">
+    <div className="rounded-lg border border-ink/10 bg-paper p-4">
       <div className="flex justify-between items-center mb-3">
-        <span className="text-sm font-semibold text-[#121212]">Flight {index + 1}</span>
+        <span className="text-sm font-semibold text-ink">Flight {index + 1}</span>
         <button
           type="button"
-          className="text-xs font-semibold text-red-500 hover:text-red-700 transition-colors"
+          className="text-xs font-semibold text-red-700 hover:text-red-900 transition-colors"
           onClick={onRemove}
         >
           Remove
@@ -187,8 +188,8 @@ export default function FlightSegmentFields({
         </div>
       </div>
 
-      <div className="mt-4 rounded-lg border border-gray-100 bg-white p-3">
-        <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-400 mb-2">
+      <div className="mt-4 rounded-lg border border-ink/10 bg-white p-3">
+        <p className="text-xs text-gray-600 mb-2">
           Passenger Names
         </p>
         <div className="space-y-2">
@@ -204,7 +205,7 @@ export default function FlightSegmentFields({
               <button
                 type="button"
                 onClick={() => removePassenger(i)}
-                className="shrink-0 px-3 rounded-lg border border-gray-200 text-xs font-semibold text-red-500 hover:bg-red-50 transition-colors"
+                className="shrink-0 px-3 rounded-lg border border-ink/15 text-xs font-semibold text-red-500 hover:bg-red-50 transition-colors"
               >
                 Remove
               </button>
@@ -215,14 +216,14 @@ export default function FlightSegmentFields({
           type="button"
           onClick={addPassenger}
           className="mt-2 text-xs font-semibold transition-opacity hover:opacity-70"
-          style={{ color: "var(--agency-color)" }}
+          style={{ color: "var(--brand)" }}
         >
           + Add Another Passenger
         </button>
       </div>
 
-      <div className="mt-4 rounded-lg border border-gray-100 bg-white p-3">
-        <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-400 mb-2">
+      <div className="mt-4 rounded-lg border border-ink/10 bg-white p-3">
+        <p className="text-xs text-gray-600 mb-2">
           Price per Passenger ({currency})
         </p>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -289,11 +290,11 @@ export default function FlightSegmentFields({
         </div>
 
         <div className="mt-3 flex flex-wrap gap-4 text-xs">
-          <span className="text-gray-500">
-            Leg Buying: <span className="font-bold text-[#121212]">{currency} {totals.buyingTotal.toFixed(2)}</span>
+          <span className="text-gray-600">
+            Leg Buying: <span className="font-bold text-ink">{currency} {formatAmount(totals.buyingTotal)}</span>
           </span>
-          <span className="text-gray-500">
-            Leg Selling: <span className="font-bold text-[#121212]">{currency} {totals.sellingTotal.toFixed(2)}</span>
+          <span className="text-gray-600">
+            Leg Selling: <span className="font-bold text-ink">{currency} {formatAmount(totals.sellingTotal)}</span>
           </span>
         </div>
       </div>

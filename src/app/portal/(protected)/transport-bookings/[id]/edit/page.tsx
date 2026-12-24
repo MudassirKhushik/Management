@@ -17,8 +17,8 @@ import { TransportRow, VEHICLE_SUGGESTIONS, emptyTransportRow } from "@/src/lib/
 import { sumLineItems, calculateFooterTotals } from "@/src/lib/pricingCalculations";
 
 const inputClass =
-  "w-full rounded-lg border border-gray-200 px-3.5 py-2.5 text-sm focus:outline-none transition-colors";
-const labelClass = "block text-xs font-semibold uppercase tracking-wide text-gray-500 mb-1.5";
+  "w-full border bg-white text-sm";
+const labelClass = "mb-1.5 block text-sm font-medium text-gray-700";
 
 export default function EditTransportBookingPage() {
   const router = useRouter();
@@ -125,8 +125,8 @@ export default function EditTransportBookingPage() {
   if (loading) return <Spinner label="Loading booking..." />;
 
   return (
-    <div className="max-w-full mx-auto p-4 md:p-6">
-      <h1 className="text-2xl font-bold mb-6 text-[#121212]">Edit Transport Booking</h1>
+    <div className="mx-auto w-full max-w-7xl p-4 md:p-8">
+      <h1 className="mb-6 text-2xl font-semibold tracking-tight text-ink">Edit Transport Booking</h1>
 
       <form onSubmit={handleSubmit} className="space-y-5">
         <GlobalHeaderFields
@@ -134,19 +134,19 @@ export default function EditTransportBookingPage() {
           onChange={(field, value) => setHeader((h) => ({ ...h, [field]: value }))}
         />
 
-        <section className="bg-white rounded-2xl shadow-sm border border-gray-100 p-5">
-          <h2 className="text-xs font-bold uppercase tracking-widest mb-4" style={{ color: "var(--agency-color)" }}>
+        <section className="rounded-xl border border-ink/10 bg-white shadow-xs p-5">
+          <h2 className="text-base font-semibold text-ink mb-4">
             Transfers
           </h2>
 
           <div className="space-y-4">
             {segments.map((row, index) => (
-              <div key={row.id} className="rounded-xl border border-gray-100 bg-gray-50/60 p-4">
+              <div key={row.id} className="rounded-lg border border-ink/10 bg-paper p-4">
                 <div className="flex justify-between items-center mb-3">
-                  <span className="text-sm font-semibold text-[#121212]">Transfer {index + 1}</span>
+                  <span className="text-sm font-semibold text-ink">Transfer {index + 1}</span>
                   <button
                     type="button"
-                    className="text-xs font-semibold text-red-500 hover:text-red-700 transition-colors"
+                    className="text-xs font-semibold text-red-700 hover:text-red-900 transition-colors"
                     onClick={() => removeRow(row.id)}
                   >
                     Remove
@@ -254,20 +254,20 @@ export default function EditTransportBookingPage() {
           <button
             type="button"
             className="w-full mt-4 rounded-lg border-2 border-dashed py-2.5 text-sm font-semibold transition-colors hover:bg-black/[0.02]"
-            style={{ borderColor: "var(--agency-color)", color: "var(--agency-color)" }}
+            style={{ borderColor: "var(--brand)", color: "var(--brand)" }}
             onClick={addRow}
           >
             + Add Another Transfer
           </button>
         </section>
 
-        <section className="bg-white rounded-2xl shadow-sm border border-gray-100 p-5">
+        <section className="rounded-xl border border-ink/10 bg-white shadow-xs p-5">
           <div className="flex items-center justify-between">
             <div>
-              <h2 className="text-xs font-bold uppercase tracking-widest" style={{ color: "var(--agency-color)" }}>
+              <h2 className="text-base font-semibold text-ink">
                 Show Breakdown on Invoice
               </h2>
-              <p className="text-[11px] text-gray-400 mt-1">
+              <p className="text-xs text-gray-600 mt-1">
                 When off, the client's Invoice shows only the overall total. Turn on to also show each transfer's Sell Total.
               </p>
             </div>
@@ -275,7 +275,7 @@ export default function EditTransportBookingPage() {
               type="button"
               onClick={() => setShowBreakdown((v) => !v)}
               className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${showBreakdown ? "" : "bg-gray-200"}`}
-              style={showBreakdown ? { backgroundColor: "var(--agency-color)" } : undefined}
+              style={showBreakdown ? { backgroundColor: "var(--brand)" } : undefined}
             >
               <span className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${showBreakdown ? "translate-x-6" : "translate-x-1"}`} />
             </button>
@@ -291,12 +291,12 @@ export default function EditTransportBookingPage() {
           bookingType="transport"
         />
 
-        {error && <p className="text-red-600 text-sm font-medium">{error}</p>}
+        {error && <p className="text-red-700 text-sm font-medium">{error}</p>}
 
         <button
           type="submit"
           className="w-full rounded-lg py-3 text-white font-semibold transition-opacity hover:opacity-90 disabled:opacity-50"
-          style={{ backgroundColor: "var(--agency-color)" }}
+          style={{ backgroundColor: "var(--brand)" }}
           disabled={saving}
         >
           {saving ? "Saving..." : "Save Changes"}

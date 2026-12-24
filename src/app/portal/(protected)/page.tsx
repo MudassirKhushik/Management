@@ -5,7 +5,7 @@ import { auth } from "@/auth";
 import { ArrivalsBoard } from "@/src/components/dashboard/ArrivalsBoard";
 import { BOOKING_TYPES, IconTile, KindIcon } from "@/src/components/dashboard/bookingTypes";
 import { NewBooking } from "@/src/components/dashboard/NewBooking";
-import { Panel } from "@/src/components/dashboard/Panel";
+import { Panel } from "@/src/components/portal/Panel";
 import { ProfitFigure } from "@/src/components/dashboard/ProfitFigure";
 import { SalesByType, SalesTrend } from "@/src/components/dashboard/SalesCharts";
 import { IconBell } from "@/src/components/portal/NavIcons";

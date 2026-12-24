@@ -8,8 +8,8 @@ import ImageUploadGrid from "@/src/components/settings/ImageUploadGrid";
 import SingleImageUploader from "@/src/components/settings/SingleImageUploader";
 
 const inputClass =
-  "w-full rounded-lg border border-gray-200 px-3.5 py-2.5 text-sm focus:outline-none transition-colors";
-const labelClass = "block text-xs font-semibold uppercase tracking-wide text-gray-500 mb-1.5";
+  "w-full border bg-white text-sm";
+const labelClass = "mb-1.5 block text-sm font-medium text-gray-700";
 
 type MediaItem = { id: string; url: string };
 
@@ -48,8 +48,8 @@ type Settings = {
 
 function SectionCard({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className="bg-white rounded-2xl shadow-sm border border-gray-100 p-5">
-      <h2 className="text-xs font-bold uppercase tracking-widest mb-4" style={{ color: "var(--agency-color)" }}>
+    <section className="rounded-xl border border-ink/10 bg-white shadow-xs p-5">
+      <h2 className="text-base font-semibold text-ink mb-4">
         {title}
       </h2>
       {children}
@@ -122,14 +122,14 @@ function BankAccountCard({
   }
 
   return (
-    <div className="rounded-xl border border-gray-100 bg-gray-50/60 p-4">
+    <div className="rounded-lg border border-ink/10 bg-paper p-4">
       <div className="flex justify-between items-center mb-3">
-        <span className="text-sm font-semibold text-[#121212]">Account {index + 1}</span>
+        <span className="text-sm font-semibold text-ink">Account {index + 1}</span>
         <button
           type="button"
           onClick={handleDelete}
           disabled={deleting}
-          className="text-xs font-semibold text-red-500 hover:text-red-700 transition-colors disabled:opacity-50"
+          className="text-xs font-semibold text-red-700 hover:text-red-900 transition-colors disabled:opacity-50"
         >
           {deleting ? "Removing..." : "Remove"}
         </button>
@@ -164,11 +164,11 @@ function BankAccountCard({
           onClick={handleSave}
           disabled={saving}
           className="rounded-lg px-4 py-2 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-50"
-          style={{ backgroundColor: "var(--agency-color)" }}
+          style={{ backgroundColor: "var(--brand)" }}
         >
           {saving ? "Saving..." : "Save Account"}
         </button>
-        {saved && <span className="text-xs font-medium text-emerald-600">Saved.</span>}
+        {saved && <span className="text-xs font-medium text-emerald-700">Saved.</span>}
       </div>
     </div>
   );
@@ -259,8 +259,6 @@ export default function AgencySettingsPage() {
         return;
       }
       if (!res.ok) throw new Error("Failed to save");
-      // Show the number the way it was stored (with country code).
-      updateField("whatsappNumber", data.whatsappNumber);
       setSaved(true);
     } catch (err) {
       console.error(err);
@@ -270,13 +268,13 @@ export default function AgencySettingsPage() {
     }
   }
 
-  if (loading) return <p className="p-6 text-gray-400">Loading...</p>;
-  if (loadError) return <p className="p-6 text-red-600">{loadError}</p>;
+  if (loading) return <p className="p-6 text-gray-600">Loading...</p>;
+  if (loadError) return <p className="p-6 text-red-700">{loadError}</p>;
   if (!settings) return null;
 
   return (
-    <div className="max-w-full mx-auto p-4 md:p-6">
-      <h1 className="text-2xl font-bold mb-6 text-[#121212]">Agency Settings</h1>
+    <div className="mx-auto w-full max-w-7xl p-4 md:p-8">
+      <h1 className="mb-6 text-2xl font-semibold tracking-tight text-ink">Agency Settings</h1>
 
       <div className="space-y-5">
         <SectionCard title="Logo">
@@ -318,7 +316,7 @@ export default function AgencySettingsPage() {
         <SectionCard title="Website Packages">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="text-sm text-gray-600">
-              <span className="font-semibold text-[#121212]">
+              <span className="font-semibold text-ink">
                 {settings.packageCount} / {settings.packageLimit}
               </span>{" "}
               packages used. Each package has its own title, description, and image — manage them from
@@ -327,7 +325,7 @@ export default function AgencySettingsPage() {
             <Link
               href="/portal/packages/manage"
               className="rounded-lg px-4 py-2 text-sm font-semibold text-white transition-opacity hover:opacity-90 whitespace-nowrap"
-              style={{ backgroundColor: "var(--agency-color)" }}
+              style={{ backgroundColor: "var(--brand)" }}
             >
               Manage Packages
             </Link>
@@ -336,7 +334,7 @@ export default function AgencySettingsPage() {
 
         <SectionCard title="Bank Accounts">
           {settings.bankAccounts.length === 0 && (
-            <p className="text-sm text-gray-400 mb-3">No bank accounts added yet.</p>
+            <p className="text-sm text-gray-600 mb-3">No bank accounts added yet.</p>
           )}
           <div className="space-y-4">
             {settings.bankAccounts.map((account, index) => (
@@ -354,7 +352,7 @@ export default function AgencySettingsPage() {
             onClick={handleAddAccount}
             disabled={addingAccount}
             className="w-full mt-4 rounded-lg border-2 border-dashed py-2.5 text-sm font-semibold transition-colors hover:bg-black/[0.02] disabled:opacity-50"
-            style={{ borderColor: "var(--agency-color)", color: "var(--agency-color)" }}
+            style={{ borderColor: "var(--brand)", color: "var(--brand)" }}
           >
             {addingAccount ? "Adding..." : "+ Add Bank Account"}
           </button>
@@ -367,20 +365,23 @@ export default function AgencySettingsPage() {
               id="whatsapp"
               type="tel"
               className={inputClass}
-              placeholder="0300 1234567"
+              placeholder="Enter number with country code"
               value={settings.whatsappNumber || ""}
               onChange={(e) => updateField("whatsappNumber", e.target.value)}
             />
-            <p className="text-xs text-gray-500 mt-1.5">
-              Adds a &ldquo;Chat on WhatsApp&rdquo; button to your public website. For a number outside
-              Pakistan, include the country code. Leave empty to hide the button. Save with the button
-              at the bottom of this page.
+            <p className="mt-1.5 text-xs text-gray-600">
+              Shown on your website and opened by its WhatsApp button. Leave it empty to hide the button.
             </p>
+            {settings.whatsappNumber?.trim().startsWith("0") && !settings.whatsappNumber.trim().startsWith("00") && (
+              <p className="mt-1 text-xs font-medium text-amber-800">
+                This number has no country code, so WhatsApp may not open it for visitors.
+              </p>
+            )}
           </SectionCard>
 
           <SectionCard title="Agency Info">
-            <p className="text-xs text-gray-400 mb-3">
-              Shown on Invoice/Voucher documents — Address at the bottom, Branches under the
+            <p className="text-xs text-gray-600 mb-3">
+              Shown on Invoice/Voucher documents — Address and Branches under the
               logo/name, License No. under the reference/date badges.
             </p>
             <div className="grid grid-cols-1 gap-3">
@@ -389,7 +390,7 @@ export default function AgencySettingsPage() {
                 <textarea
                   className={inputClass}
                   rows={2}
-                  placeholder="Shown at the bottom of Invoice/Voucher"
+                  placeholder="Shown under the logo on Invoice/Voucher"
                   value={settings.address || ""}
                   onChange={(e) => updateField("address", e.target.value)}
                 />
@@ -433,7 +434,7 @@ export default function AgencySettingsPage() {
                     the client-facing Voucher instead of Important Contact —
                     the numbers a traveler calls once they've landed. */}
                 <div className="pt-1">
-                  <p className="text-xs text-gray-400 mb-3">
+                  <p className="text-xs text-gray-600 mb-3">
                     Shown on the Voucher only (not the Invoice) — the contact numbers a traveler can
                     call once they've landed.
                   </p>
@@ -488,13 +489,13 @@ export default function AgencySettingsPage() {
                 </div>
               </div>
 
-              {saveError && <p className="text-red-600 text-sm font-medium">{saveError}</p>}
-              {saved && <p className="text-emerald-600 text-sm font-medium">Saved.</p>}
+              {saveError && <p className="text-red-700 text-sm font-medium">{saveError}</p>}
+              {saved && <p className="text-emerald-700 text-sm font-medium">Saved.</p>}
 
               <button
                 type="submit"
                 className="rounded-lg px-5 py-2.5 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-50"
-                style={{ backgroundColor: "var(--agency-color)" }}
+                style={{ backgroundColor: "var(--brand)" }}
                 disabled={saving}
               >
                 {saving ? "Saving..." : "Save Settings"}

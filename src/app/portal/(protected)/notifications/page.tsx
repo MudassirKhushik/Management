@@ -1,60 +1,64 @@
-"use client";
- 
-import { useEffect, useState } from "react";
- 
-type Inquiry = {
-  id: string;
-  phone: string;
-  peopleCount: number;
-  createdAt: string;
-  package: { title: string };
-};
- 
-export default function NotificationsPage() {
-  const [inquiries, setInquiries] = useState<Inquiry[]>([]);
-  const [loading, setLoading] = useState(true);
- 
-  async function loadInquiries() {
-    const res = await fetch("/api/inquiries");
-    const data = await res.json();
-    setInquiries(data);
-    setLoading(false);
-  }
- 
-  useEffect(() => {
-    loadInquiries();
-    // For now, we re-check every 10 seconds so new inquiries show up
-    // without a manual refresh. This is a simple stand-in for true
-    // real-time updates - we'll upgrade this to Supabase Realtime
-    // (instant push, no polling) once this basic version is confirmed working.
-    const interval = setInterval(loadInquiries, 10000);
-    return () => clearInterval(interval);
-  }, []);
- 
+import { NotificationActions } from "@/src/components/notifications/NotificationActions";
+import { Panel } from "@/src/components/portal/Panel";
+import { Badge, EmptyState, PageBody, PageHeader } from "@/src/components/portal/ui";
+import { requireAgency } from "@/src/lib/requireAgency";
+import { getNotifications } from "@/src/lib/notifications";
+
+const when = (date: Date) =>
+  date.toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Karachi" });
+
+export default async function NotificationsPage() {
+  const agencyId = await requireAgency();
+  const { notices, inquiries } = await getNotifications(agencyId);
+  const unread = notices.filter((n) => n.reads.length === 0).length + inquiries.filter((i) => !i.readAt).length;
+
   return (
-    <div className="max-w-2xl mx-auto p-6">
-      <h1 className="text-xl font-semibold mb-4">Notifications</h1>
- 
-      {loading ? (
-        <p className="text-gray-500">Loading...</p>
-      ) : inquiries.length === 0 ? (
-        <p className="text-gray-500">No inquiries yet.</p>
-      ) : (
-        <ul className="space-y-3">
-          {inquiries.map((inq) => (
-            <li key={inq.id} className="border rounded p-4">
-              <p className="font-medium">{inq.package.title}</p>
-              <p className="text-sm text-gray-600">
-                {inq.peopleCount} people · {inq.phone}
-              </p>
-              <p className="text-xs text-gray-400 mt-1">
-                {new Date(inq.createdAt).toLocaleString()}
-              </p>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
+    <PageBody>
+      <PageHeader title="Notifications" note={unread > 0 ? `${unread} new` : "You have seen everything"}>
+        <NotificationActions unread={unread} />
+      </PageHeader>
+
+      <Panel title="Notices from MY Digital Solutions">
+        {notices.length === 0 ? (
+          <EmptyState>No notices.</EmptyState>
+        ) : (
+          <ul className="divide-y divide-ink/10 border-t border-ink/10">
+            {notices.map((n) => (
+              <li key={n.id} className="px-5 py-4">
+                <p className="flex flex-wrap items-center gap-2 font-semibold text-ink">
+                  {n.title}
+                  {n.reads.length === 0 && <Badge tone="info">New</Badge>}
+                </p>
+                <p className="mt-1 max-w-prose whitespace-pre-line text-gray-700">{n.message}</p>
+                <p className="mt-1.5 text-sm text-gray-600">{when(n.createdAt)}</p>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Panel>
+
+      <Panel title="Inquiries from your website" note={inquiries.length === 100 ? "The latest 100" : undefined}>
+        {inquiries.length === 0 ? (
+          <EmptyState>When a visitor asks about a package, it appears here.</EmptyState>
+        ) : (
+          <ul className="divide-y divide-ink/10 border-t border-ink/10">
+            {inquiries.map((i) => (
+              <li key={i.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
+                <div>
+                  <p className="flex flex-wrap items-center gap-2 font-semibold text-ink">
+                    {i.package.title}
+                    {!i.readAt && <Badge tone="info">New</Badge>}
+                  </p>
+                  <p className="mt-0.5 text-sm text-gray-600">
+                    {i.peopleCount} {i.peopleCount === 1 ? "person" : "people"}, {when(i.createdAt)}
+                  </p>
+                </div>
+                <a href={`tel:${i.phone.replace(/[^\d+]/g, "")}`} className="font-semibold text-brand underline-offset-2 hover:underline">{i.phone}</a>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Panel>
+    </PageBody>
   );
 }
- 

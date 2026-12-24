@@ -1,9 +1,7 @@
 // src/lib/sequenceHelpers.ts
 //
-// One counter per agency per purpose. Generates short, human-readable,
-// auto-incrementing codes — H-100, VN-1000, LGR-100 — never reused, never
-// editable once assigned. Call this exactly once, at creation time, and
-// store the result; never regenerate on edit.
+// One counter per agency per purpose: H-100, VN-1000, LGR-100. Codes are never
+// reused and never edited. Call this once, when the record is created.
 
 import { prisma } from "@/src/lib/prisma";
 
@@ -19,25 +17,15 @@ export const SEQUENCE_CONFIG = {
 
 export type SequenceKey = keyof typeof SEQUENCE_CONFIG;
 
+// A single statement, so two people saving at the same moment can never be
+// given the same number: the database makes the second one wait for the first.
 export async function getNextSequenceNumber(agencyId: string, key: SequenceKey): Promise<string> {
-  const config = SEQUENCE_CONFIG[key];
-
-  const code = await prisma.$transaction(async (tx) => {
-    const existing = await tx.agencySequence.findUnique({
-      where: { agencyId_key: { agencyId, key } },
-    });
-
-    if (!existing) {
-      await tx.agencySequence.create({ data: { agencyId, key, nextNumber: config.start + 1 } });
-      return config.start;
-    }
-
-    await tx.agencySequence.update({
-      where: { agencyId_key: { agencyId, key } },
-      data: { nextNumber: existing.nextNumber + 1 },
-    });
-    return existing.nextNumber;
-  });
-
-  return `${config.prefix}-${code}`;
+  const { prefix, start } = SEQUENCE_CONFIG[key];
+  const [row] = await prisma.$queryRaw<{ number: number }[]>`
+    INSERT INTO "AgencySequence" ("id", "agencyId", "key", "nextNumber")
+    VALUES (gen_random_uuid()::text, ${agencyId}, ${key}, ${start + 1}::int)
+    ON CONFLICT ("agencyId", "key")
+    DO UPDATE SET "nextNumber" = "AgencySequence"."nextNumber" + 1
+    RETURNING "nextNumber" - 1 AS "number"`;
+  return `${prefix}-${row.number}`;
 }

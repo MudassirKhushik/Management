@@ -1,200 +1,177 @@
 // src/lib/pdf/VendorLedgerDocument.tsx
 //
-// Printable vendor statement — chronological, every total in PKR. A hotel
-// purchase line additionally shows the original SAR amount and the exchange
-// rate used on that booking, so the PKR figure is never a mystery number.
-// Transport/Flight/Visa lines are already PKR — the SAR and Rate columns
-// just show "—" for them. Never shown to clients.
-//
-// Sizing matches the enlarged Voucher/Invoice documents.
+// Printable vendor statement. Every total is PKR; a hotel purchase also shows
+// the original amount and the exchange rate saved on that booking.
+// Staff and vendors only, never shown to clients.
 
-import { Document, Page, View, Text, Image, StyleSheet } from "@react-pdf/renderer";
-import { VendorLedgerEntry } from "@/src/lib/vendorHelpers";
+import { Document, Image, Page, StyleSheet, Text, View } from "@react-pdf/renderer";
+import { brandColors } from "@/src/lib/brandColors";
+import { formatDateDDMMYYYY } from "@/src/lib/formatDate";
+import { formatAmount } from "@/src/lib/formatMoney";
+import type { VendorLedgerEntry } from "@/src/lib/vendorHelpers";
 
-type VendorData = {
-  name: string;
-  vendorCode: string | null;
-  country: string | null;
-  address: string | null;
-  phone: string | null;
-};
-
-type AgencyData = {
-  name: string;
-  logoUrl: string | null;
-  primaryColor: string | null;
-  branches: string | null;
-  licenseNo: string | null;
-  address: string | null;
-};
-
-function fmtDate(d: string | Date) {
-  return new Date(d).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
-}
-function pkr(n: number) {
-  return `PKR ${n.toFixed(2)}`;
-}
-
-export function VendorLedgerDocument({
-  vendor,
-  agency,
-  entries,
-  totalBought,
-  totalPaid,
-  ledgerNumber,
-}: {
-  vendor: VendorData;
-  agency: AgencyData;
-  entries: VendorLedgerEntry[];
-  totalBought: number; // PKR
-  totalPaid: number; // PKR
+export type LedgerStatement = {
   ledgerNumber: string;
-}) {
-  const accent = agency.primaryColor || "#D2232A";
-  const remaining = totalBought - totalPaid;
+  printedOn: string; // "YYYY-MM-DD"
+  from: string | null;
+  to: string | null;
+  opening: number; // owed before `from`
+  entries: VendorLedgerEntry[];
+  bought: number;
+  paid: number;
+  closing: number;
+};
 
-  const styles = StyleSheet.create({
-    page: { padding: 34, fontSize: 10, fontFamily: "Helvetica", color: "#121212" },
-    headerRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 6 },
-    logoRow: { flexDirection: "column" },
-    logoBig: { width: 190, height: 106, objectFit: "contain" },
-    agencyNameFallback: { fontSize: 24, fontFamily: "Helvetica-Bold" },
-    branchesText: { fontSize: 8, color: "#9A9A9A", marginTop: 6, maxWidth: 260 },
-    docTitleBlock: { alignItems: "flex-end" },
-    docTitle: { fontSize: 28, fontFamily: "Helvetica-Bold", letterSpacing: 2, color: accent },
-    badgeRow: { flexDirection: "row", gap: 8, marginTop: 10 },
-    badge: { backgroundColor: accent, color: "white", paddingVertical: 7, paddingHorizontal: 13, borderRadius: 4, fontSize: 9.5 },
-    licenseText: { fontSize: 8, color: "#9A9A9A", marginTop: 6 },
-    dotDivider: { flexDirection: "row", alignItems: "center", justifyContent: "center", marginVertical: 16, gap: 8 },
-    dotLine: { flex: 1, height: 1, backgroundColor: "#E0E0E0" },
-    dotMark: { fontSize: 11, color: accent },
-    infoCard: { border: "1pt solid #E5E1D8", borderRadius: 8, overflow: "hidden", marginBottom: 16 },
-    infoCardTitleBar: { backgroundColor: accent, paddingVertical: 8, paddingHorizontal: 13 },
-    infoCardTitle: { fontSize: 10.5, fontFamily: "Helvetica-Bold", color: "white", textTransform: "uppercase", letterSpacing: 0.6 },
-    infoCardBody: { padding: 13, flexDirection: "row", justifyContent: "space-between" },
-    infoLine: { flexDirection: "row", gap: 6, marginBottom: 4 },
-    infoLabel: { color: "#6B6B6B", fontSize: 10 },
-    infoValue: { fontFamily: "Helvetica-Bold", fontSize: 10.5 },
-    currencyNote: { fontSize: 8, color: "#9A9A9A", marginBottom: 10, textAlign: "center" },
-    table: { border: "1pt solid #E5E1D8", borderRadius: 5, marginBottom: 16 },
-    tableHeaderRow: { flexDirection: "row", backgroundColor: "#F3F1EC" },
-    tableRow: { flexDirection: "row", borderTop: "1pt solid #EFEDE7" },
-    th: { padding: 6, color: "#5A5A5A", fontFamily: "Helvetica-Bold", fontSize: 7.5, textTransform: "uppercase" },
-    td: { padding: 6, fontSize: 8.5 },
-    tdMuted: { padding: 6, fontSize: 8.5, color: "#B0AEA8" },
-    summaryBox: { width: 290, border: "1pt solid #E5E1D8", borderRadius: 8, padding: 16, marginLeft: "auto" },
-    summaryLine: { flexDirection: "row", justifyContent: "space-between", marginBottom: 7 },
-    summaryTotalLine: { flexDirection: "row", justifyContent: "space-between", marginTop: 10, paddingTop: 10, borderTop: "1pt solid #E5E1D8" },
-    summaryTotalLabel: { fontFamily: "Helvetica-Bold", fontSize: 12 },
-    summaryTotalValue: { fontFamily: "Helvetica-Bold", fontSize: 13, color: accent },
-    footer: { marginTop: 22, paddingTop: 12, borderTop: "1pt solid #E5E1D8" },
-    policyText: { fontSize: 8.5, color: "#9A9A9A", textAlign: "center" },
-  });
+type Props = {
+  vendor: { name: string; vendorCode: string | null; country: string | null; phone: string | null; address: string | null };
+  agency: {
+    name: string;
+    logoUrl: string | null;
+    primaryColor: string | null;
+    branches: string | null;
+    licenseNo: string | null;
+    address: string | null;
+  };
+  statement: LedgerStatement;
+};
 
-  let running = 0;
+const LINE = "1pt solid #DDDDDD";
+const s = StyleSheet.create({
+  page: { paddingTop: 34, paddingHorizontal: 34, paddingBottom: 54, fontSize: 9, fontFamily: "Helvetica", color: "#111111" },
+  row: { flexDirection: "row" },
+  between: { flexDirection: "row", justifyContent: "space-between" },
+  bold: { fontFamily: "Helvetica-Bold" },
+  muted: { color: "#555555" },
+  logo: { width: 150, height: 70, objectFit: "contain", objectPosition: "left" },
+  agencyName: { fontSize: 18, fontFamily: "Helvetica-Bold" },
+  small: { fontSize: 8, color: "#555555", marginTop: 4, maxWidth: 250 },
+  title: { fontSize: 20, fontFamily: "Helvetica-Bold", textAlign: "right" },
+  box: { border: LINE, borderRadius: 4, padding: 10, marginTop: 16, marginBottom: 14 },
+  head: { flexDirection: "row", paddingVertical: 6, color: "#FFFFFF", fontFamily: "Helvetica-Bold", fontSize: 8 },
+  line: { flexDirection: "row", borderBottom: LINE, paddingVertical: 5 },
+  date: { width: 58, paddingLeft: 6 },
+  text: { flex: 1, paddingRight: 6 },
+  foreign: { width: 88, textAlign: "right" },
+  money: { width: 72, textAlign: "right", paddingRight: 6 },
+  summary: { width: 240, marginLeft: "auto", marginTop: 14, border: LINE, borderRadius: 4, padding: 10 },
+  footer: { position: "absolute", left: 34, right: 34, bottom: 24, fontSize: 8, color: "#555555" },
+});
+
+const day = (date: string) => formatDateDDMMYYYY(date);
+
+// Rates are often typed with 3 or 4 decimals; rounding them would make the sum look wrong.
+const rateText = (rate: number) => String(Number(rate.toFixed(4)));
+
+function period({ from, to }: LedgerStatement) {
+  if (from && to) return `${day(from)} to ${day(to)}`;
+  if (from) return `From ${day(from)}`;
+  if (to) return `Up to ${day(to)}`;
+  return "All transactions";
+}
+
+export function VendorLedgerDocument({ vendor, agency, statement }: Props) {
+  const accent = (brandColors(agency.primaryColor) as Record<string, string>)["--brand"];
+  const { entries, opening, bought, paid, closing } = statement;
 
   return (
-    <Document>
-      <Page size="A4" style={styles.page}>
-        <View style={styles.headerRow}>
-          <View style={styles.logoRow}>
-            {agency.logoUrl ? (
-              <Image src={agency.logoUrl} style={styles.logoBig} />
-            ) : (
-              <Text style={styles.agencyNameFallback}>{agency.name}</Text>
-            )}
-            {agency.branches && (
-              <Text style={styles.branchesText}>{agency.branches.split("\n").filter(Boolean).join("  •  ")}</Text>
-            )}
+    <Document title={`Ledger ${vendor.name}`} author={agency.name}>
+      <Page size="A4" style={s.page}>
+        <View style={s.between}>
+          <View>
+            {agency.logoUrl ? <Image src={agency.logoUrl} style={s.logo} /> : <Text style={s.agencyName}>{agency.name}</Text>}
+            {agency.branches && <Text style={s.small}>{agency.branches.split("\n").filter(Boolean).join(", ")}</Text>}
           </View>
-          <View style={styles.docTitleBlock}>
-            <Text style={styles.docTitle}>LEDGER</Text>
-            <View style={styles.badgeRow}>
-              <Text style={styles.badge}>{ledgerNumber}</Text>
-              <Text style={styles.badge}>{fmtDate(new Date())}</Text>
+          <View>
+            <Text style={[s.title, { color: accent }]}>Vendor ledger</Text>
+            <Text style={[s.muted, { textAlign: "right", marginTop: 6 }]}>
+              {statement.ledgerNumber}, printed {day(statement.printedOn)}
+            </Text>
+            {agency.licenseNo && <Text style={[s.muted, { textAlign: "right", marginTop: 3 }]}>License no. {agency.licenseNo}</Text>}
+          </View>
+        </View>
+
+        <View style={[s.box, s.between]}>
+          <View style={{ maxWidth: 300 }}>
+            <Text style={[s.bold, { fontSize: 12 }]}>{vendor.name}</Text>
+            <Text style={[s.muted, { marginTop: 4 }]}>
+              {[vendor.vendorCode, vendor.country, vendor.phone].filter(Boolean).join(", ")}
+            </Text>
+            {vendor.address && <Text style={[s.muted, { marginTop: 3 }]}>{vendor.address}</Text>}
+          </View>
+          <View>
+            <Text style={[s.muted, { textAlign: "right" }]}>Period</Text>
+            <Text style={[s.bold, { textAlign: "right", marginTop: 4 }]}>{period(statement)}</Text>
+          </View>
+        </View>
+
+        {/* Repeated at the top of every page */}
+        <View fixed style={[s.head, { backgroundColor: accent }]}>
+          <Text style={s.date}>Date</Text>
+          <Text style={s.text}>Description</Text>
+          <Text style={s.foreign}>Original x rate</Text>
+          <Text style={s.money}>Bought</Text>
+          <Text style={s.money}>Paid</Text>
+          <Text style={s.money}>Balance</Text>
+        </View>
+
+        {statement.from && (
+          <View style={s.line}>
+            <Text style={s.date}>{day(statement.from)}</Text>
+            <Text style={[s.text, s.bold]}>Opening balance</Text>
+            <Text style={s.foreign} />
+            <Text style={s.money} />
+            <Text style={s.money} />
+            <Text style={[s.money, s.bold]}>{formatAmount(opening)}</Text>
+          </View>
+        )}
+        {entries.map((e, i) => (
+          <View key={i} style={s.line} wrap={false}>
+            <Text style={s.date}>{day(e.date)}</Text>
+            <View style={s.text}>
+              <Text>{e.title}</Text>
+              {e.detail && <Text style={[s.muted, { marginTop: 2 }]}>{e.detail}</Text>}
             </View>
-            {agency.licenseNo && <Text style={styles.licenseText}>License No: {agency.licenseNo}</Text>}
-          </View>
-        </View>
-
-        <View style={styles.dotDivider}>
-          <View style={styles.dotLine} />
-          <Text style={styles.dotMark}>✕</Text>
-          <View style={styles.dotLine} />
-        </View>
-
-        <View style={styles.infoCard}>
-          <View style={styles.infoCardTitleBar}>
-            <Text style={styles.infoCardTitle}>Vendor</Text>
-          </View>
-          <View style={styles.infoCardBody}>
-            <View>
-              <View style={styles.infoLine}><Text style={styles.infoLabel}>Name:</Text><Text style={styles.infoValue}>{vendor.name}</Text></View>
-              <View style={styles.infoLine}><Text style={styles.infoLabel}>Vendor ID:</Text><Text style={styles.infoValue}>{vendor.vendorCode || "—"}</Text></View>
+            <View style={s.foreign}>
+              {e.foreign && e.foreign.currency !== "PKR" && (
+                <>
+                  <Text>{e.foreign.currency} {formatAmount(e.foreign.amount)}</Text>
+                  <Text style={[s.muted, { marginTop: 2 }]}>x {rateText(e.foreign.rate)}</Text>
+                </>
+              )}
             </View>
-            <View>
-              <View style={styles.infoLine}><Text style={styles.infoLabel}>Country:</Text><Text style={styles.infoValue}>{vendor.country || "—"}</Text></View>
-              <View style={styles.infoLine}><Text style={styles.infoLabel}>Phone:</Text><Text style={styles.infoValue}>{vendor.phone || "—"}</Text></View>
-            </View>
+            <Text style={s.money}>{e.type === "purchase" ? formatAmount(e.amount) : ""}</Text>
+            <Text style={s.money}>{e.type === "payment" ? formatAmount(e.amount) : ""}</Text>
+            <Text style={s.money}>{formatAmount(e.balance)}</Text>
+          </View>
+        ))}
+        {entries.length === 0 && (
+          <View style={s.line}><Text style={[s.muted, { flex: 1, textAlign: "center" }]}>No transactions in this period.</Text></View>
+        )}
+
+        <View style={s.summary} wrap={false}>
+          {statement.from && <Summary label="Opening balance" value={opening} />}
+          <Summary label="Bought" value={bought} />
+          <Summary label="Paid" value={paid} />
+          <View style={[s.between, { borderTop: LINE, paddingTop: 8, marginTop: 4 }]}>
+            <Text style={[s.bold, { fontSize: 10.5 }]}>{closing < 0 ? "Vendor owes us" : "We owe vendor"}</Text>
+            <Text style={[s.bold, { fontSize: 11.5, color: accent }]}>PKR {formatAmount(Math.abs(closing))}</Text>
           </View>
         </View>
 
-        <Text style={styles.currencyNote}>
-          All totals are in PKR. Hotel lines show the original SAR amount and the exchange rate used on that booking.
-        </Text>
-
-        <View style={styles.table}>
-          <View style={styles.tableHeaderRow}>
-            <Text style={[styles.th, { flex: 0.95 }]}>Date</Text>
-            <Text style={[styles.th, { flex: 2 }]}>Description</Text>
-            <Text style={[styles.th, { flex: 0.95 }]}>SAR Amt</Text>
-            <Text style={[styles.th, { flex: 0.6 }]}>Rate</Text>
-            <Text style={[styles.th, { flex: 1.05 }]}>Bought (PKR)</Text>
-            <Text style={[styles.th, { flex: 0.95 }]}>Paid (PKR)</Text>
-            <Text style={[styles.th, { flex: 1.05 }]}>Balance (PKR)</Text>
-          </View>
-          {entries.map((e, i) => {
-            if (e.type === "purchase") running += e.amount;
-            else running -= e.amount;
-            const isHotel = e.type === "purchase" && e.bookingType === "hotel";
-            return (
-              <View key={i} style={styles.tableRow}>
-                <Text style={[styles.td, { flex: 0.95 }]}>{fmtDate(e.date)}</Text>
-                <Text style={[styles.td, { flex: 2 }]}>
-                  {e.type === "purchase" ? `${e.bookingType.toUpperCase()} — ${e.label}` : `Payment${e.note ? ` — ${e.note}` : ""}`}
-                </Text>
-                <Text style={[isHotel ? styles.td : styles.tdMuted, { flex: 0.95 }]}>
-                  {isHotel && e.originalAmount != null ? e.originalAmount.toFixed(2) : "—"}
-                </Text>
-                <Text style={[isHotel ? styles.td : styles.tdMuted, { flex: 0.6 }]}>
-                  {isHotel && e.exchangeRate != null ? e.exchangeRate.toFixed(2) : "—"}
-                </Text>
-                <Text style={[styles.td, { flex: 1.05 }]}>{e.type === "purchase" ? e.amount.toFixed(2) : "—"}</Text>
-                <Text style={[styles.td, { flex: 0.95 }]}>{e.type === "payment" ? e.amount.toFixed(2) : "—"}</Text>
-                <Text style={[styles.td, { flex: 1.05 }]}>{running.toFixed(2)}</Text>
-              </View>
-            );
-          })}
-          {entries.length === 0 && (
-            <View style={styles.tableRow}>
-              <Text style={[styles.td, { flex: 7, textAlign: "center", color: "#9A9A9A" }]}>No transactions yet.</Text>
-            </View>
-          )}
-        </View>
-
-        <View style={styles.summaryBox}>
-          <View style={styles.summaryLine}><Text style={styles.infoLabel}>Total Bought (PKR)</Text><Text>{pkr(totalBought)}</Text></View>
-          <View style={styles.summaryLine}><Text style={styles.infoLabel}>Total Paid (PKR)</Text><Text>{pkr(totalPaid)}</Text></View>
-          <View style={styles.summaryTotalLine}>
-            <Text style={styles.summaryTotalLabel}>{remaining >= 0 ? "REMAINING (TO PAY)" : "OVERPAID (TO RECEIVE)"}</Text>
-            <Text style={styles.summaryTotalValue}>{pkr(Math.abs(remaining))}</Text>
-          </View>
-        </View>
-
-        <View style={styles.footer}>
-          {agency.address && <Text style={styles.policyText}>{agency.address}</Text>}
+        <View fixed style={[s.footer, s.between]}>
+          <Text style={{ maxWidth: 400 }}>All totals in PKR. {agency.address ?? ""}</Text>
+          <Text render={({ pageNumber, totalPages }) => `Page ${pageNumber} of ${totalPages}`} />
         </View>
       </Page>
     </Document>
+  );
+}
+
+function Summary({ label, value }: { label: string; value: number }) {
+  return (
+    <View style={[s.between, { marginBottom: 6 }]}>
+      <Text style={s.muted}>{label}</Text>
+      <Text>PKR {formatAmount(value)}</Text>
+    </View>
   );
 }

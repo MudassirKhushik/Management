@@ -8,15 +8,18 @@ function formatSegment(seg: string) {
   return seg.replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
 }
 
+const NAMES: Record<string, string> = { travelers: "Packages", packages: "Website Packages", "profit-loss": "Profit and Loss" };
+
 export function PortalHeader() {
   const pathname = usePathname() || "/portal";
   const { agencyName } = useAgencyTheme();
 
   const segments = pathname.split("/").filter(Boolean).slice(1); // drop leading "portal"
-  const parts = ["Dashboard", ...segments.map(formatSegment)];
+  // Record ids mean nothing to a reader, so they are left out.
+  const parts = ["Dashboard", ...segments.filter((s) => s.length < 20).map((s) => NAMES[s] ?? formatSegment(s))];
 
   return (
-    <header className="flex items-center justify-between px-4 py-3 bg-white md:px-8 border-b border-black/5">
+    <header className="print:hidden flex items-center justify-between px-4 py-3 bg-white md:px-8 border-b border-black/5">
       <nav className="text-sm text-gray-500 flex items-center gap-1.5 flex-wrap">
         {parts.map((p, i) => (
           <span key={i} className="flex items-center gap-1.5">

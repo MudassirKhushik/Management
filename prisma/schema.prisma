@@ -20,7 +20,7 @@ model Agency {
   publicSiteEnabled Boolean @default(true)
   aboutImageUrl String?
   media         Media[]
-  customDomain  String?
+  customDomain  String? @unique
 
   cancellationPolicy String?
   noShowPolicy       String?
@@ -58,6 +58,10 @@ model Agency {
   // (isActive=false is the separate, manual Super Admin lock.)
   subscriptionDueAt    DateTime?
   subscriptionPayments SubscriptionPayment[]
+
+  expenses    Expense[]
+  notices     Notice[]
+  noticeReads NoticeRead[]
 }
 
 // What an agency pays US for the software (not their customers' payments).
@@ -89,6 +93,8 @@ model BankAccount {
   createdAt   DateTime @default(now())
 
   payments Payment[]
+
+  @@index([agencyId])
 }
 
 model Payment {
@@ -105,6 +111,9 @@ model Payment {
   createdAt     DateTime @default(now())
 
   @@index([bookingType, bookingId])
+
+  @@index([agencyId, paidOn])
+  @@index([bankAccountId])
 }
 
 // ============================================================
@@ -158,6 +167,8 @@ model VendorPayment {
   createdAt DateTime @default(now())
 
   @@index([vendorId])
+
+  @@index([agencyId, paidOn])
 }
 
 model User {
@@ -168,6 +179,8 @@ model User {
   agencyId     String?
   agency       Agency?  @relation(fields: [agencyId], references: [id])
   createdAt    DateTime @default(now())
+
+  @@index([agencyId])
 }
 
 model Package {
@@ -179,6 +192,8 @@ model Package {
   imageUrl    String?
   createdAt   DateTime  @default(now())
   inquiries   Inquiry[]
+
+  @@index([agencyId, createdAt])
 }
 
 model Inquiry {
@@ -190,6 +205,11 @@ model Inquiry {
   phone       String
   peopleCount Int      @default(1)
   createdAt   DateTime @default(now())
+
+  readAt DateTime? // null = the agency has not opened it yet
+
+  @@index([agencyId, createdAt])
+  @@index([packageId])
 }
 
 model Media {
@@ -200,6 +220,8 @@ model Media {
   url       String
   position  Int      @default(0)
   createdAt DateTime @default(now())
+
+  @@index([agencyId, section, position])
 }
 
 model PackageBooking {
@@ -235,6 +257,10 @@ model PackageBooking {
   transportSegments TransportSegment[]
   flightSegments    FlightSegment[]
   visaEntries       VisaEntry[]
+
+  @@unique([agencyId, voucherNumber])
+  @@index([agencyId, createdAt])
+  @@index([agencyId, paymentStatus])
 }
 
 model HotelBooking {
@@ -261,6 +287,10 @@ model HotelBooking {
 
   createdAt DateTime @default(now())
   hotels    HotelBookingEntry[]
+
+  @@unique([agencyId, voucherNumber])
+  @@index([agencyId, createdAt])
+  @@index([agencyId, paymentStatus])
 }
 
 model HotelBookingEntry {
@@ -287,6 +317,10 @@ model HotelBookingEntry {
 
   buyingRatePerNight  Float @default(0)
   sellingRatePerNight Float @default(0)
+
+  @@index([hotelBookingId])
+  @@index([packageBookingId])
+  @@index([vendorId])
 }
 
 model TransportBooking {
@@ -311,6 +345,10 @@ model TransportBooking {
 
   createdAt DateTime @default(now())
   segments  TransportSegment[]
+
+  @@unique([agencyId, voucherNumber])
+  @@index([agencyId, createdAt])
+  @@index([agencyId, paymentStatus])
 }
 
 model TransportSegment {
@@ -333,6 +371,10 @@ model TransportSegment {
 
   buyingCost   Float
   sellingPrice Float
+
+  @@index([transportBookingId])
+  @@index([packageBookingId])
+  @@index([vendorId])
 }
 
 model FlightBooking {
@@ -357,6 +399,10 @@ model FlightBooking {
 
   createdAt DateTime @default(now())
   segments  FlightSegment[]
+
+  @@unique([agencyId, voucherNumber])
+  @@index([agencyId, createdAt])
+  @@index([agencyId, paymentStatus])
 }
 
 model FlightSegment {
@@ -390,6 +436,10 @@ model FlightSegment {
   childSellingPricePerLeg  Float @default(0)
   infantBuyingPricePerLeg  Float @default(0)
   infantSellingPricePerLeg Float @default(0)
+
+  @@index([flightBookingId])
+  @@index([packageBookingId])
+  @@index([vendorId])
 }
 
 model VisaBooking {
@@ -414,6 +464,10 @@ model VisaBooking {
 
   createdAt DateTime @default(now())
   entries   VisaEntry[]
+
+  @@unique([agencyId, voucherNumber])
+  @@index([agencyId, createdAt])
+  @@index([agencyId, paymentStatus])
 }
 
 model VisaEntry {
@@ -436,4 +490,46 @@ model VisaEntry {
 
   buyingCost   Float
   sellingPrice Float
+
+  @@index([visaBookingId])
+  @@index([packageBookingId])
+  @@index([vendorId])
+}
+
+// Office costs that belong to no booking (rent, salaries ...). Used by the reports.
+model Expense {
+  id        String   @id @default(cuid())
+  agencyId  String
+  agency    Agency   @relation(fields: [agencyId], references: [id])
+  category  String
+  amount    Decimal  @db.Decimal(14, 2)
+  spentOn   DateTime // calendar date, midnight UTC
+  note      String?
+  createdAt DateTime @default(now())
+
+  @@index([agencyId, spentOn])
+}
+
+// A message from the Super Admin. agencyId null = every agency.
+model Notice {
+  id        String   @id @default(cuid())
+  agencyId  String?
+  agency    Agency?  @relation(fields: [agencyId], references: [id], onDelete: Cascade)
+  title     String
+  message   String
+  createdAt DateTime @default(now())
+
+  reads NoticeRead[]
+
+  @@index([agencyId, createdAt])
+}
+
+model NoticeRead {
+  noticeId String
+  notice   Notice   @relation(fields: [noticeId], references: [id], onDelete: Cascade)
+  agencyId String
+  agency   Agency   @relation(fields: [agencyId], references: [id], onDelete: Cascade)
+  readAt   DateTime @default(now())
+
+  @@id([noticeId, agencyId])
 }

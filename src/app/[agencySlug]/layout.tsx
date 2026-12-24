@@ -1,52 +1,44 @@
-// src/app/[agencySlug]/layout.tsx
-import { prisma } from "@/src/lib/prisma";
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import SiteHeader from "@/src/components/agency/SiteHeader";
-import SiteFooter from "@/src/components/agency/SiteFooter";
-import { WhatsAppButton } from "@/src/components/agency/WhatsAppButton";
+import { SiteFooter } from "@/src/components/agency/SiteFooter";
+import { SiteHeader } from "@/src/components/agency/SiteHeader";
+import { brandColors } from "@/src/lib/brandColors";
+import { getSite, getSiteBase } from "@/src/lib/site";
 
-export default async function AgencyLayout({
-  children,
-  params,
-}: {
-  children: React.ReactNode;
-  params: Promise<{ agencySlug: string }>;
-}) {
+type Props = { children: React.ReactNode; params: Promise<{ agencySlug: string }> };
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const site = await getSite((await params).agencySlug);
+  if (!site) return {};
+  return {
+    title: { default: `${site.name} | Umrah and travel`, template: `%s | ${site.name}` },
+    description: `Umrah packages, flights, hotels, visas and transport with ${site.name}${site.city ? `, ${site.city}` : ""}.`,
+    icons: site.logoUrl ?? undefined,
+  };
+}
+
+export default async function AgencyLayout({ children, params }: Props) {
   const { agencySlug } = await params;
+  const site = await getSite(agencySlug);
+  if (!site) notFound();
 
-  if (!agencySlug) notFound();
-
-  const agency = await prisma.agency.findUnique({ where: { slug: agencySlug } });
-  if (!agency || !agency.isActive) notFound();
-
-  // Agency exists and their account is active, but they've turned their
-  // public site off (e.g. they already have their own website). Show an
-  // honest message rather than a bare 404 — the agency is real, it just
-  // isn't publishing a site right now.
-  if (!agency.publicSiteEnabled) {
+  if (!site.publicSiteEnabled) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#FAF7F2] px-6 text-center">
+      <main className="flex min-h-screen items-center justify-center bg-paper px-6 text-center">
         <div>
-          <h1 className="font-display text-2xl font-black uppercase text-[#121212] mb-2">
-            {agency.name}
-          </h1>
-          <p className="text-[#6B6B6B]">
-            This agency's public website is currently unavailable. Please contact them
-            directly to book.
-          </p>
+          <h1 className="font-display text-4xl font-bold text-ink">{site.name}</h1>
+          <p className="mt-3 text-gray-700">This website is not available right now. Please contact the agency directly.</p>
         </div>
-      </div>
+      </main>
     );
   }
 
+  const base = await getSiteBase(agencySlug);
   return (
-    <div style={{ ["--tct-red" as string]: agency.primaryColor || "#D2232A" }}>
-      <SiteHeader agency={agency} />
-      {children}
-      <SiteFooter agency={agency} />
-      {agency.whatsappNumber && (
-        <WhatsAppButton number={agency.whatsappNumber} agencyName={agency.name} />
-      )}
+    <div style={brandColors(site.primaryColor)} className="bg-white">
+      <SiteHeader site={site} base={base} />
+      <main>{children}</main>
+      <SiteFooter site={site} base={base} />
     </div>
   );
 }

@@ -1,119 +1,100 @@
 // src/app/api/media/upload/route.ts
 //
-// Handles image uploads for Settings sections ("logo"/"about" update a
-// single field on Agency; "carousel"/"gallery" create Media rows) AND for
-// individual Website Package images ("package" — just uploads and returns
-// a URL; the caller saves that URL onto their own Package record via the
-// existing /api/packages routes, same as the old URL-paste flow did).
+// Images for Settings and website packages. An agency keeps one logo and one
+// about image: uploading a new one deletes the old file. Carousel and gallery
+// images are rows of their own. A package image is only uploaded here; the
+// package saves its address through /api/packages, which removes the old file.
 
 import { NextResponse } from "next/server";
-import { auth } from "../../../../../auth";
+import { auth } from "@/auth";
+import { ownFilePath, removeFile } from "@/src/lib/mediaFiles";
 import { prisma } from "@/src/lib/prisma";
 import { getSupabaseAdmin, MEDIA_BUCKET } from "@/src/lib/supabaseStorage";
+import { BadRequestError, routeError, str } from "@/src/lib/validation";
 
-const MAX_FILE_BYTES = 1 * 1024 * 1024; // 1MB
-const SECTION_LIMITS: Record<string, number> = {
-  carousel: 6,
-  gallery: 12,
-};
+const MAX_FILE_BYTES = 1024 * 1024; // 1MB
+const EXTENSIONS: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
+const LIST_LIMITS = { carousel: 6, gallery: 12 };
+const SINGLE_FIELDS = { logo: "logoUrl", about: "aboutImageUrl" } as const;
 
 export async function POST(request: Request) {
   const session = await auth();
-  if (!session?.user?.agencyId) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
-  const agencyId = session.user.agencyId;
+  const agencyId = session?.user?.agencyId;
+  if (!agencyId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  const formData = await request.formData();
-  const file = formData.get("file");
-  const section = formData.get("section");
-
-  if (!(file instanceof Blob) || typeof section !== "string") {
-    return NextResponse.json({ error: "Missing file or section." }, { status: 400 });
-  }
-
-  if (!["carousel", "gallery", "logo", "about", "package"].includes(section)) {
-    return NextResponse.json({ error: "Invalid section." }, { status: 400 });
-  }
-
-  if (!file.type.startsWith("image/")) {
-    return NextResponse.json({ error: "Only image files are allowed." }, { status: 400 });
-  }
-
-  if (file.size > MAX_FILE_BYTES) {
-    return NextResponse.json({ error: "Image must be 1MB or smaller." }, { status: 400 });
-  }
-
-  // Enforce per-section max count BEFORE uploading, so a rejected request
-  // never leaves an orphaned file sitting in Storage. Package images aren't
-  // capped here — the 20-package limit is already enforced in the
-  // /api/packages POST route.
-  if (section === "carousel" || section === "gallery") {
-    const count = await prisma.media.count({ where: { agencyId, section } });
-    if (count >= SECTION_LIMITS[section]) {
-      return NextResponse.json(
-        {
-          error: `${section === "carousel" ? "Carousel" : "Gallery"} already has the maximum of ${SECTION_LIMITS[section]} images. Remove one before adding another.`,
-        },
-        { status: 400 }
-      );
-    }
-  }
-
-  let supabaseAdmin;
   try {
-    supabaseAdmin = getSupabaseAdmin();
-  } catch (err: any) {
-    console.error(err);
-    return NextResponse.json({ error: err.message }, { status: 500 });
-  }
+    const form = await request.formData();
+    const file = form.get("file");
+    const section = str(form.get("section"));
+    if (!(file instanceof Blob)) throw new BadRequestError("Please choose an image.");
+    if (!(section in LIST_LIMITS) && !(section in SINGLE_FIELDS) && section !== "package") {
+      throw new BadRequestError("Invalid section.");
+    }
 
-  const ext = (file.type.split("/")[1] || "jpg").replace("jpeg", "jpg");
-  const path = `${agencyId}/${section}/${crypto.randomUUID()}.${ext}`;
-  const arrayBuffer = await file.arrayBuffer();
+    const extension = EXTENSIONS[file.type];
+    if (!extension) throw new BadRequestError("Please use a JPG, PNG or WebP image.");
+    // Invoices and vouchers cannot show WebP, and the logo is printed on them.
+    if (section === "logo" && extension === "webp") throw new BadRequestError("The logo must be a JPG or PNG image.");
+    if (file.size > MAX_FILE_BYTES) throw new BadRequestError("Image must be 1MB or smaller.");
 
-  const { error: uploadError } = await supabaseAdmin.storage
-    .from(MEDIA_BUCKET)
-    .upload(path, arrayBuffer, { contentType: file.type, upsert: false });
+    if (section === "carousel" || section === "gallery") {
+      const limit = LIST_LIMITS[section];
+      if ((await prisma.media.count({ where: { agencyId, section } })) >= limit) {
+        throw new BadRequestError(`You already have ${limit} images here. Remove one before adding another.`);
+      }
+    }
 
-  if (uploadError) {
-    console.error("Supabase Storage upload failed:", uploadError);
-    return NextResponse.json(
-      { error: `Could not upload image: ${uploadError.message}` },
-      { status: 500 }
-    );
-  }
+    const path = `${agencyId}/${section}/${crypto.randomUUID()}.${extension}`;
+    const bucket = getSupabaseAdmin().storage.from(MEDIA_BUCKET);
+    const { error } = await bucket.upload(path, await file.arrayBuffer(), { contentType: file.type, upsert: false });
+    if (error) throw error;
+    const url = bucket.getPublicUrl(path).data.publicUrl;
 
-  const { data: publicUrlData } = supabaseAdmin.storage.from(MEDIA_BUCKET).getPublicUrl(path);
-  const publicUrl = publicUrlData.publicUrl;
+    if (section === "logo" || section === "about") {
+      const field = SINGLE_FIELDS[section];
+      const before = await prisma.agency.findUniqueOrThrow({ where: { id: agencyId }, select: { logoUrl: true, aboutImageUrl: true } });
+      await prisma.agency.update({ where: { id: agencyId }, data: { [field]: url } });
+      await removeFile(before[field], agencyId);
+      return NextResponse.json({ url });
+    }
+    if (section === "package") return NextResponse.json({ url });
 
-  if (section === "logo" || section === "about") {
-    const updated = await prisma.agency.update({
-      where: { id: agencyId },
-      data: section === "logo" ? { logoUrl: publicUrl } : { aboutImageUrl: publicUrl },
+    const last = await prisma.media.aggregate({ where: { agencyId, section }, _max: { position: true } });
+    const media = await prisma.media.create({
+      data: { agencyId, section, url, position: (last._max.position ?? -1) + 1 },
     });
-    return NextResponse.json({ url: publicUrl, agency: updated });
+    return NextResponse.json({ media });
+  } catch (error) {
+    return routeError(error, "POST /api/media/upload");
   }
+}
 
-  if (section === "package") {
-    // No DB write here — the caller (Package Add/Edit page) saves this URL
-    // onto its own Package record via the existing /api/packages routes.
-    return NextResponse.json({ url: publicUrl });
+// Removes the logo or about image, or a package image that no package uses.
+export async function DELETE(request: Request) {
+  const session = await auth();
+  const agencyId = session?.user?.agencyId;
+  if (!agencyId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
+  try {
+    const body = await request.json();
+    const section = str(body.section);
+
+    if (section === "logo" || section === "about") {
+      const field = SINGLE_FIELDS[section];
+      const before = await prisma.agency.findUniqueOrThrow({ where: { id: agencyId }, select: { logoUrl: true, aboutImageUrl: true } });
+      await prisma.agency.update({ where: { id: agencyId }, data: { [field]: null } });
+      await removeFile(before[field], agencyId);
+    } else if (section === "package") {
+      const url = str(body.url);
+      const isPackageFile = ownFilePath(url, agencyId)?.startsWith(`${agencyId}/package/`);
+      // Still shown on the website until the package itself is saved without it.
+      const used = await prisma.package.count({ where: { agencyId, imageUrl: url } });
+      if (isPackageFile && used === 0) await removeFile(url, agencyId);
+    } else {
+      throw new BadRequestError("Invalid section.");
+    }
+    return NextResponse.json({ success: true });
+  } catch (error) {
+    return routeError(error, "DELETE /api/media/upload");
   }
-
-  // carousel / gallery — create a Media row, appended after the current max position
-  const maxPosition = await prisma.media.aggregate({
-    where: { agencyId, section },
-    _max: { position: true },
-  });
-  const media = await prisma.media.create({
-    data: {
-      agencyId,
-      section,
-      url: publicUrl,
-      position: (maxPosition._max.position ?? -1) + 1,
-    },
-  });
-
-  return NextResponse.json({ media });
 }

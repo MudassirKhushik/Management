@@ -57,3 +57,10 @@ export function routeError(error: unknown, label: string) {
   console.error(`[${label}]`, error);
   return NextResponse.json({ error: "Something went wrong. Please try again." }, { status: 500 });
 }
+
+// A calendar date from a page address, or null if it is missing or not a real date.
+export function dayParam(value: unknown): string | null {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
+  const date = new Date(value);
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value ? value : null;
+}

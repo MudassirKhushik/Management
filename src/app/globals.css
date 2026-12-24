@@ -67,3 +67,12 @@ body {
     background-color: var(--color-paper);
   }
 }
+/* Reports are printed straight from the browser: only the page itself, in colour. */
+@media print {
+  @page { size: A4; margin: 12mm; }
+  body { background: white; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  tr, dl > div { break-inside: avoid; }
+  tfoot { display: table-row-group; } /* totals once at the end, not on every page */
+  th, td { padding-block: 0.3rem !important; }
+  h2 { break-after: avoid; }
+}

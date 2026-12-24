@@ -1,27 +1,23 @@
-// One place for what each booking type is called, where it lives and its colour.
+// Icon and colour of each booking type.
 
 import {
   IconFlight, IconHotel, IconPackage, IconTransport, IconVisa,
 } from "@/src/components/portal/NavIcons";
-import type { BookingKind } from "@/src/lib/dashboard";
+import { ALL_KINDS, BOOKING_KINDS, type BookingKind } from "@/src/lib/bookingKinds";
 
-export const BOOKING_TYPES: {
-  kind: BookingKind;
-  name: string;
-  path: string;
-  color: string;
-  Icon: () => React.ReactNode;
-}[] = [
-  { kind: "package", name: "Package", path: "/portal/travelers", color: "#6A4CE2", Icon: IconPackage },
-  { kind: "hotel", name: "Hotel", path: "/portal/hotel-bookings", color: "#D9480F", Icon: IconHotel },
-  { kind: "transport", name: "Transport", path: "/portal/transport-bookings", color: "#0B8F74", Icon: IconTransport },
-  { kind: "flight", name: "Flight", path: "/portal/flight-bookings", color: "#1F74D6", Icon: IconFlight },
-  { kind: "visa", name: "Visa", path: "/portal/visa-bookings", color: "#C7317A", Icon: IconVisa },
-];
+const LOOKS: Record<BookingKind, { color: string; Icon: () => React.ReactNode }> = {
+  package: { color: "#6A4CE2", Icon: IconPackage },
+  hotel: { color: "#D9480F", Icon: IconHotel },
+  transport: { color: "#0B8F74", Icon: IconTransport },
+  flight: { color: "#1F74D6", Icon: IconFlight },
+  visa: { color: "#C7317A", Icon: IconVisa },
+};
+
+export const BOOKING_TYPES = ALL_KINDS.map((kind) => ({ kind, ...BOOKING_KINDS[kind], ...LOOKS[kind] }));
 
 // "own" = the type's own colour, "brand" = the agency's colour.
 export function KindIcon({ kind, tone }: { kind: BookingKind; tone: "own" | "brand" }) {
-  const type = BOOKING_TYPES.find((t) => t.kind === kind)!;
+  const type = LOOKS[kind];
   return <IconTile color={tone === "own" ? type.color : "var(--brand)"}><type.Icon /></IconTile>;
 }
 

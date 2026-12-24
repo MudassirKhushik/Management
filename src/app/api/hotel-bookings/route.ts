@@ -4,47 +4,8 @@ import { auth } from "../../../../auth";
 import { getNextSequenceNumber } from "@/src/lib/sequenceHelpers";
 import { hotelRows } from "@/src/lib/sectionBuilders";
 import { assertVendorsOwned } from "@/src/lib/tenantChecks";
-import { BadRequestError, num, routeError } from "@/src/lib/validation";
+import { BadRequestError, num, routeError, str } from "@/src/lib/validation";
 
-// ==========================================
-// 1. GET HANDLER: Fetch all hotel bookings
-// ==========================================
-export async function GET() {
-  try {
-    const session = await auth();
-    if (!session || !session.user?.agencyId) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
-
-    const bookings = await prisma.hotelBooking.findMany({
-      where: { agencyId: session.user.agencyId },
-      include: { hotels: { include: { vendor: true } } },
-      orderBy: { createdAt: "desc" },
-    });
-
-    const paidTotals = await prisma.payment.groupBy({
-      by: ["bookingId"],
-      where: {
-        bookingType: "hotel",
-        agencyId: session.user.agencyId,
-        bookingId: { in: bookings.map((b) => b.id) },
-      },
-      _sum: { amount: true },
-    });
-    const paidMap = new Map(paidTotals.map((p) => [p.bookingId, p._sum.amount || 0]));
-    const withTotals = bookings.map((b) => ({ ...b, totalPaid: paidMap.get(b.id) || 0 }));
-
-    return NextResponse.json(withTotals);
-  } catch (error) {
-    // Was `return NextResponse.json([])` — that made a database outage look
-    // like "no bookings yet". Now it is a real error the UI can show.
-    return routeError(error, "GET /api/hotel-bookings");
-  }
-}
-
-// ==========================================
-// 2. POST HANDLER: Create a new hotel booking
-// ==========================================
 export async function POST(request: Request) {
   try {
     const session = await auth();
@@ -55,7 +16,8 @@ export async function POST(request: Request) {
 
     const body = await request.json();
 
-    const exchangeRate = num(body.exchangeRate, "Exchange rate");
+    const currency = str(body.currency) || "PKR";
+    const exchangeRate = currency === "PKR" ? 1 : num(body.exchangeRate, "Exchange rate");
     if (exchangeRate <= 0) throw new BadRequestError("Exchange rate is required");
 
     const hotels = hotelRows(body.hotels, "RO");
@@ -72,7 +34,7 @@ export async function POST(request: Request) {
         mobileNo: body.mobileNo || "",
         referenceNo: body.referenceNo || null,
         voucherNumber,
-        currency: body.currency || "PKR",
+        currency,
         discount: num(body.discount, "Discount"),
         vatPercent: num(body.vatPercent, "VAT %", { max: 100 }),
         paymentType: body.paymentType || "Cash",

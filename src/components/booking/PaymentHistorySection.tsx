@@ -7,6 +7,9 @@
 
 "use client";
 
+import { formatDateDDMMYYYY } from "@/src/lib/formatDate";
+import { formatAmount } from "@/src/lib/formatMoney";
+import { announcePayments, onPaymentsChanged } from "@/src/lib/paymentsChanged";
 import { useEffect, useState } from "react";
 import { calculateRemainingBalance, sumPayments, remainingBalanceTier } from "@/src/lib/pricingCalculations";
 import QuickPaymentForm, { QuickPaymentPayload } from "@/src/components/booking/QuickPaymentForm";
@@ -30,7 +33,7 @@ const TIER_CLASS: Record<string, string> = {
   paid: "bg-emerald-50 text-emerald-700 border-emerald-200",
   partial: "bg-amber-50 text-amber-700 border-amber-200",
   unpaid: "bg-red-50 text-red-700 border-red-200",
-  none: "bg-gray-50 text-gray-500 border-gray-200",
+  none: "bg-gray-50 text-gray-600 border-ink/15",
 };
 
 export default function PaymentHistorySection({
@@ -68,6 +71,7 @@ export default function PaymentHistorySection({
 
   useEffect(() => {
     load();
+    return onPaymentsChanged(load);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [bookingType, bookingId]);
 
@@ -85,7 +89,7 @@ export default function PaymentHistorySection({
         body: JSON.stringify({ bookingType, bookingId, ...payload }),
       });
       if (!res.ok) throw new Error("Server rejected the payment");
-      await load();
+      announcePayments();
     } catch (err) {
       console.error(err);
       setError("Could not record this payment.");
@@ -99,7 +103,7 @@ export default function PaymentHistorySection({
     try {
       const res = await fetch(`/api/payments/${id}`, { method: "DELETE" });
       if (!res.ok) throw new Error("Failed to delete");
-      await load();
+      announcePayments();
     } catch (err) {
       console.error(err);
       alert("Could not delete this payment.");
@@ -107,35 +111,35 @@ export default function PaymentHistorySection({
   }
 
   return (
-    <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-5">
+    <div className="rounded-xl border border-ink/10 bg-white shadow-xs p-5">
       <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
-        <h2 className="text-xs font-bold uppercase tracking-widest" style={{ color: "var(--agency-color)" }}>
+        <h2 className="text-base font-semibold text-ink">
           Payments
         </h2>
         <span className={`text-xs font-semibold rounded-full border px-2.5 py-1 ${TIER_CLASS[tier]}`}>
-          {tier === "paid" ? "Paid in full" : `${currency} ${remaining.toFixed(2)} remaining`}
+          {tier === "paid" ? "Paid in full" : `${currency} ${formatAmount(remaining)} remaining`}
         </span>
       </div>
 
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 mb-4">
-        <div className="rounded-lg bg-gray-50 border border-gray-100 px-3 py-2.5">
-          <p className="text-[10px] font-semibold uppercase tracking-wide text-gray-400 mb-0.5">Total Price</p>
-          <p className="text-sm font-bold text-[#121212]">{currency} {netTotal.toFixed(2)}</p>
+        <div className="rounded-lg border border-ink/10 bg-paper px-3 py-2.5">
+          <p className="text-xs text-gray-600 mb-0.5">Total Price</p>
+          <p className="text-sm font-bold text-ink">{currency} {formatAmount(netTotal)}</p>
         </div>
-        <div className="rounded-lg bg-gray-50 border border-gray-100 px-3 py-2.5">
-          <p className="text-[10px] font-semibold uppercase tracking-wide text-gray-400 mb-0.5">Total Paid</p>
-          <p className="text-sm font-bold text-emerald-600">{currency} {totalPaid.toFixed(2)}</p>
+        <div className="rounded-lg border border-ink/10 bg-paper px-3 py-2.5">
+          <p className="text-xs text-gray-600 mb-0.5">Total Paid</p>
+          <p className="text-sm font-bold text-emerald-700">{currency} {formatAmount(totalPaid)}</p>
         </div>
-        <div className="rounded-lg bg-gray-50 border border-gray-100 px-3 py-2.5">
-          <p className="text-[10px] font-semibold uppercase tracking-wide text-gray-400 mb-0.5">Remaining</p>
-          <p className="text-sm font-bold" style={{ color: "var(--agency-color)" }}>
-            {currency} {remaining.toFixed(2)}
+        <div className="rounded-lg border border-ink/10 bg-paper px-3 py-2.5">
+          <p className="text-xs text-gray-600 mb-0.5">Remaining</p>
+          <p className="text-sm font-bold" style={{ color: "var(--brand)" }}>
+            {currency} {formatAmount(remaining)}
           </p>
         </div>
       </div>
 
       {loading ? (
-        <p className="text-sm text-gray-400">Loading payments...</p>
+        <p className="text-sm text-gray-600">Loading payments...</p>
       ) : (
         <>
           {payments.length > 0 && (
@@ -143,24 +147,24 @@ export default function PaymentHistorySection({
               {payments.map((p) => (
                 <div
                   key={p.id}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-gray-100 bg-gray-50/60 px-3 py-2 text-sm"
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-ink/10 bg-paper px-3 py-2 text-sm"
                 >
                   <div>
-                    <span className="font-semibold text-[#121212]">
-                      {currency} {p.amount.toFixed(2)}
+                    <span className="font-semibold text-ink">
+                      {currency} {formatAmount(p.amount)}
                     </span>
-                    <span className="text-gray-500"> on {p.paidOn.slice(0, 10)}</span>
-                    <span className="text-gray-500">
+                    <span className="text-gray-600"> on {formatDateDDMMYYYY(p.paidOn)}</span>
+                    <span className="text-gray-600">
                       {" "}
                       — {p.bankAccount ? `${p.bankAccount.bankName || p.bankAccount.accountName} (Bank Transfer)` : "Cash"}
                     </span>
-                    {p.note && <span className="text-gray-400"> ({p.note})</span>}
+                    {p.note && <span className="text-gray-600"> ({p.note})</span>}
                   </div>
                   {!readOnly && (
                     <button
                       type="button"
                       onClick={() => handleDeletePayment(p.id)}
-                      className="text-xs font-semibold text-red-500 hover:text-red-700 transition-colors"
+                      className="text-xs font-semibold text-red-700 hover:text-red-900 transition-colors"
                     >
                       Remove
                     </button>
@@ -170,8 +174,8 @@ export default function PaymentHistorySection({
             </div>
           )}
 
-          {!readOnly && <QuickPaymentForm onSubmit={handleAddPayment} saving={saving} />}
-          {error && <p className="text-red-600 text-sm font-medium mt-2">{error}</p>}
+          {!readOnly && <QuickPaymentForm currency={currency} onSubmit={handleAddPayment} saving={saving} />}
+          {error && <p className="text-red-700 text-sm font-medium mt-2">{error}</p>}
         </>
       )}
     </div>

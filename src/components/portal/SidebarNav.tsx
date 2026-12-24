@@ -11,6 +11,7 @@ export function RailNavLink({
   children,
   indent = false,
   hideInRail = false,
+  badge = 0,
 }: {
   href: string;
   icon?: React.ReactNode;
@@ -20,12 +21,14 @@ export function RailNavLink({
   // "+ Add" button, so nothing becomes unreachable, and eight distinct
   // icons read far better at 64px than sixteen near-identical ones.
   hideInRail?: boolean;
+  badge?: number;
 }) {
   const { collapsed } = useSidebar();
   const pathname = usePathname();
 
   // "/portal" must be exact, or it would light up on every single page.
-  const active = href === "/portal" ? pathname === "/portal" : pathname.startsWith(href);
+  const area = href.replace(/\/manage$/, "");
+  const active = href === "/portal" ? pathname === "/portal" : pathname === area || pathname.startsWith(`${area}/`);
 
   if (collapsed && hideInRail) return null;
 
@@ -40,6 +43,16 @@ export function RailNavLink({
     >
       {icon && <span className="shrink-0">{icon}</span>}
       {!collapsed && <span className="truncate">{children}</span>}
+      {badge > 0 && (
+        <span
+          aria-label={`${badge} new`}
+          className={`flex h-5 min-w-5 items-center justify-center rounded-full bg-white px-1.5 text-xs font-semibold text-ink ${
+            collapsed ? "absolute -right-0.5 -top-0.5" : "ml-auto"
+          }`}
+        >
+          {badge > 99 ? "99+" : badge}
+        </span>
+      )}
     </Link>
   );
 }
@@ -50,7 +63,7 @@ export function SidebarSectionLabel({ children }: { children: React.ReactNode })
   // still read as groups.
   if (collapsed) return <div className="mx-auto my-2 h-px w-6 bg-white/10" />;
   return (
-    <p className="text-[10px] font-semibold uppercase tracking-[0.2em] px-4 pt-6 pb-2 text-white/70">
+    <p className="text-[10px] font-semibold uppercase tracking-[0.2em] px-4 pt-5 pb-1.5 text-white/70">
       {children}
     </p>
   );

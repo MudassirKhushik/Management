@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import type { ArrivalEvent } from "@/src/lib/dashboard";
 import { KindIcon } from "./bookingTypes";
-import { Panel } from "./Panel";
+import { Panel } from "@/src/components/portal/Panel";
 
 const COLUMNS = "md:grid-cols-[11rem_minmax(0,1fr)_minmax(0,1.5fr)_8rem]";
 

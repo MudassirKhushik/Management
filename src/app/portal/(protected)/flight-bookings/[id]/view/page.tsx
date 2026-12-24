@@ -1,5 +1,7 @@
 "use client";
 
+import { formatFlightTime } from "@/src/lib/flightTime";
+import { formatAmount } from "@/src/lib/formatMoney";
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
@@ -51,23 +53,11 @@ type Booking = {
 
 function DetailRow({ label, value }: { label: string; value: React.ReactNode }) {
   return (
-    <div className="flex justify-between py-1.5 border-b border-gray-50 last:border-0">
-      <span className="text-xs font-semibold uppercase tracking-wide text-gray-400">{label}</span>
-      <span className="text-sm font-medium text-[#121212] text-right">{value ?? "—"}</span>
+    <div className="flex justify-between py-1.5 border-b border-ink/10 last:border-0">
+      <span className="text-sm text-gray-600">{label}</span>
+      <span className="text-sm font-medium text-ink text-right">{value ?? "—"}</span>
     </div>
   );
-}
-
-function fmtDateTime(iso: string) {
-  const d = new Date(iso);
-  if (isNaN(d.getTime())) return "—";
-  return d.toLocaleString("en-GB", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
 }
 
 export default function ViewFlightBookingPage() {
@@ -94,7 +84,7 @@ export default function ViewFlightBookingPage() {
   }, [id]);
 
   if (loading) return <Spinner label="Loading booking..." />;
-  if (error || !booking) return <p className="p-6 text-red-600">{error || "Booking not found."}</p>;
+  if (error || !booking) return <p className="p-6 text-red-700">{error || "Booking not found."}</p>;
 
   const rowTotals = booking.segments.map((s) => calculateFlightSegmentTotals(s));
   const { grossBuying, grossSelling } = sumLineItems(
@@ -108,36 +98,36 @@ export default function ViewFlightBookingPage() {
   });
 
   return (
-    <div className="max-w-full mx-auto p-4 md:p-6">
+    <div className="mx-auto w-full max-w-7xl p-4 md:p-8">
       <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
-        <h1 className="text-2xl font-bold text-[#121212]">Flight Booking Details</h1>
+        <h1 className="text-2xl font-semibold tracking-tight text-ink">Flight Booking Details</h1>
         <div className="flex gap-2">
-          <button onClick={() => router.push("/portal/flight-bookings/manage")} className="rounded-lg px-4 py-2 text-sm font-semibold border border-gray-200 hover:bg-gray-50 transition-colors">
+          <button onClick={() => router.push("/portal/flight-bookings/manage")} className="rounded-lg px-4 py-2 text-sm font-semibold border border-ink/15 hover:bg-gray-50 transition-colors">
             Back
           </button>
-          <Link href={`/portal/flight-bookings/${booking.id}/edit`} className="rounded-lg px-4 py-2 text-sm font-semibold text-white transition-opacity hover:opacity-90" style={{ backgroundColor: "var(--agency-color)" }}>
+          <Link href={`/portal/flight-bookings/${booking.id}/edit`} className="rounded-lg px-4 py-2 text-sm font-semibold text-white transition-opacity hover:opacity-90" style={{ backgroundColor: "var(--brand)" }}>
             Edit
           </Link>
         </div>
       </div>
 
-      <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-5 mb-5">
-        <h2 className="text-xs font-bold uppercase tracking-widest mb-4" style={{ color: "var(--agency-color)" }}>Documents</h2>
+      <div className="rounded-xl border border-ink/10 bg-white shadow-xs p-5 mb-5">
+        <h2 className="text-base font-semibold text-ink mb-4">Documents</h2>
         <div className="flex flex-wrap gap-3">
           <a href={`/api/flight-bookings/${booking.id}/pdf?type=invoice`} target="_blank" rel="noopener noreferrer"
-            className="rounded-lg px-5 py-2.5 text-sm font-semibold text-white transition-opacity hover:opacity-90" style={{ backgroundColor: "var(--agency-color)" }}>
+            className="rounded-lg px-5 py-2.5 text-sm font-semibold text-white transition-opacity hover:opacity-90" style={{ backgroundColor: "var(--brand)" }}>
             Generate Invoice
           </a>
           <a href={`/api/flight-bookings/${booking.id}/pdf?type=voucher`} target="_blank" rel="noopener noreferrer"
-            className="rounded-lg px-5 py-2.5 text-sm font-semibold border-2 transition-colors hover:bg-black/[0.02]" style={{ borderColor: "var(--agency-color)", color: "var(--agency-color)" }}>
+            className="rounded-lg px-5 py-2.5 text-sm font-semibold border-2 transition-colors hover:bg-black/[0.02]" style={{ borderColor: "var(--brand)", color: "var(--brand)" }}>
             Generate Voucher
           </a>
         </div>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
-        <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-5">
-          <h2 className="text-xs font-bold uppercase tracking-widest mb-3" style={{ color: "var(--agency-color)" }}>Booking Information</h2>
+        <div className="rounded-xl border border-ink/10 bg-white shadow-xs p-5">
+          <h2 className="text-base font-semibold text-ink mb-3">Booking Information</h2>
           <DetailRow label="Agent" value={booking.agentName} />
           <DetailRow label="Voucher No." value={booking.voucherNumber} />
           <DetailRow label="Reference No." value={booking.referenceNo} />
@@ -145,38 +135,38 @@ export default function ViewFlightBookingPage() {
           <DetailRow label="Payment Type" value={booking.paymentType} />
           <DetailRow label="Payment Status" value={booking.paymentStatus || "Pending"} />
         </div>
-        <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-5">
-          <h2 className="text-xs font-bold uppercase tracking-widest mb-3" style={{ color: "var(--agency-color)" }}>Guest Information</h2>
+        <div className="rounded-xl border border-ink/10 bg-white shadow-xs p-5">
+          <h2 className="text-base font-semibold text-ink mb-3">Guest Information</h2>
           <DetailRow label="Guest Name" value={booking.guestName} />
           <DetailRow label="Nationality" value={booking.nationality} />
           <DetailRow label="Mobile No." value={booking.mobileNo} />
         </div>
       </div>
 
-      <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-5 mb-4">
-        <h2 className="text-xs font-bold uppercase tracking-widest mb-4" style={{ color: "var(--agency-color)" }}>Flights</h2>
+      <div className="rounded-xl border border-ink/10 bg-white shadow-xs p-5 mb-4">
+        <h2 className="text-base font-semibold text-ink mb-4">Flights</h2>
         <div className="space-y-3">
           {booking.segments.map((s, i) => {
             const names = (s.passengerNames || "").split("\n").filter(Boolean);
             return (
-              <div key={s.id} className="rounded-xl border border-gray-100 bg-gray-50/60 p-4">
-                <p className="text-sm font-semibold text-[#121212] mb-2">
+              <div key={s.id} className="rounded-lg border border-ink/10 bg-paper p-4">
+                <p className="text-sm font-semibold text-ink mb-2">
                   Flight {i + 1} — {s.airline} {s.flightNo} ({s.departureAirport} → {s.arrivalAirport})
                 </p>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs text-gray-600">
                   <span>Vendor: {s.vendor?.name || "—"}</span>
                   <span>PNR: {s.pnr || "—"}</span>
                   <span>Class: {s.travelClass || "—"}</span>
-                  <span>Departs: {fmtDateTime(s.departureDateTime)}</span>
-                  <span>Arrives: {fmtDateTime(s.arrivalDateTime)}</span>
+                  <span>Departs: {formatFlightTime(s.departureDateTime)}</span>
+                  <span>Arrives: {formatFlightTime(s.arrivalDateTime)}</span>
                   <span>Pax: {s.adults}A {s.children}C {s.infants}I</span>
                   <span>Baggage: {s.baggage || "—"}</span>
-                  <span>Buy Total: {rowTotals[i].buyingTotal.toFixed(2)}</span>
-                  <span>Sell Total: {rowTotals[i].sellingTotal.toFixed(2)}</span>
+                  <span>Buy Total: {formatAmount(rowTotals[i].buyingTotal)}</span>
+                  <span>Sell Total: {formatAmount(rowTotals[i].sellingTotal)}</span>
                 </div>
                 {names.length > 0 && (
-                  <div className="mt-3 pt-3 border-t border-gray-100">
-                    <p className="text-[10px] font-semibold uppercase tracking-wide text-gray-400 mb-1">Passengers</p>
+                  <div className="mt-3 pt-3 border-t border-ink/10">
+                    <p className="text-xs text-gray-600 mb-1">Passengers</p>
                     <ol className="text-xs text-gray-600 space-y-0.5">
                       {names.map((n, ni) => <li key={ni}>{ni + 1}. {n}</li>)}
                     </ol>
@@ -188,13 +178,13 @@ export default function ViewFlightBookingPage() {
         </div>
       </div>
 
-      <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-5 mb-4">
-        <h2 className="text-xs font-bold uppercase tracking-widest mb-3" style={{ color: "var(--agency-color)" }}>Pricing Summary</h2>
-        <DetailRow label="Gross Selling" value={totals.grossSelling.toFixed(2)} />
-        <DetailRow label="Discount" value={booking.discount.toFixed(2)} />
+      <div className="rounded-xl border border-ink/10 bg-white shadow-xs p-5 mb-4">
+        <h2 className="text-base font-semibold text-ink mb-3">Pricing Summary</h2>
+        <DetailRow label="Gross Selling" value={formatAmount(totals.grossSelling)} />
+        <DetailRow label="Discount" value={formatAmount(booking.discount)} />
         <DetailRow label="VAT %" value={`${booking.vatPercent}%`} />
-        <DetailRow label="Net Total" value={totals.netTotal.toFixed(2)} />
-        <DetailRow label="Profit" value={totals.profit.toFixed(2)} />
+        <DetailRow label="Net Total" value={formatAmount(totals.netTotal)} />
+        <DetailRow label="Profit" value={formatAmount(totals.profit)} />
         {booking.note && <DetailRow label="Note" value={booking.note} />}
       </div>
 

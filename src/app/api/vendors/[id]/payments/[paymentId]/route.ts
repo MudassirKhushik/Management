@@ -1,46 +1,36 @@
 import { NextResponse } from "next/server";
+import { auth } from "@/auth";
 import { prisma } from "@/src/lib/prisma";
-import { auth } from "../../../../../../../auth";
+import { routeError } from "@/src/lib/validation";
+import { readVendorPayment } from "@/src/lib/vendorPaymentInput";
 
-export async function PUT(request: Request, { params }: { params: Promise<{ id: string; paymentId: string }> }) {
+type RouteParams = { params: Promise<{ id: string; paymentId: string }> };
+
+// The agency is part of every condition, so another agency's payment is simply not found.
+async function ownPayment(params: RouteParams["params"]) {
   const session = await auth();
-  if (!session?.user?.agencyId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const { id, paymentId } = await params;
-
-  const vendor = await prisma.vendor.findUnique({ where: { id } });
-  if (!vendor || vendor.agencyId !== session.user.agencyId) return NextResponse.json({ error: "Not found" }, { status: 404 });
-
-  const existing = await prisma.vendorPayment.findUnique({ where: { id: paymentId } });
-  if (!existing || existing.vendorId !== id) return NextResponse.json({ error: "Payment not found" }, { status: 404 });
-
-  const body = await request.json();
-  if (!body.amount || parseFloat(body.amount) <= 0) {
-    return NextResponse.json({ error: "Amount must be greater than 0" }, { status: 400 });
-  }
-
-  const payment = await prisma.vendorPayment.update({
-    where: { id: paymentId },
-    data: {
-      amount: parseFloat(body.amount),
-      paidOn: body.paidOn ? new Date(body.paidOn) : existing.paidOn,
-      note: body.note ?? existing.note,
-    },
-  });
-
-  return NextResponse.json(payment);
+  return session?.user?.agencyId ? { id: paymentId, vendorId: id, agencyId: session.user.agencyId } : null;
 }
 
-export async function DELETE(request: Request, { params }: { params: Promise<{ id: string; paymentId: string }> }) {
-  const session = await auth();
-  if (!session?.user?.agencyId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  const { id, paymentId } = await params;
+export async function PUT(request: Request, { params }: RouteParams) {
+  const where = await ownPayment(params);
+  if (!where) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  try {
+    const { count } = await prisma.vendorPayment.updateMany({ where, data: readVendorPayment(await request.json()) });
+    return count ? NextResponse.json({ success: true }) : NextResponse.json({ error: "Payment not found." }, { status: 404 });
+  } catch (error) {
+    return routeError(error, "PUT /api/vendors/[id]/payments/[paymentId]");
+  }
+}
 
-  const vendor = await prisma.vendor.findUnique({ where: { id } });
-  if (!vendor || vendor.agencyId !== session.user.agencyId) return NextResponse.json({ error: "Not found" }, { status: 404 });
-
-  const existing = await prisma.vendorPayment.findUnique({ where: { id: paymentId } });
-  if (!existing || existing.vendorId !== id) return NextResponse.json({ error: "Payment not found" }, { status: 404 });
-
-  await prisma.vendorPayment.delete({ where: { id: paymentId } });
-  return NextResponse.json({ success: true });
+export async function DELETE(_request: Request, { params }: RouteParams) {
+  const where = await ownPayment(params);
+  if (!where) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  try {
+    const { count } = await prisma.vendorPayment.deleteMany({ where });
+    return count ? NextResponse.json({ success: true }) : NextResponse.json({ error: "Payment not found." }, { status: 404 });
+  } catch (error) {
+    return routeError(error, "DELETE /api/vendors/[id]/payments/[paymentId]");
+  }
 }

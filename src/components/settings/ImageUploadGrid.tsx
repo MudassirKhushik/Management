@@ -1,111 +1,83 @@
-// src/components/settings/ImageUploadGrid.tsx
-//
-// Shared by Carousel (max 6) and Memories/Gallery (max 12) sections.
-
 "use client";
 
 import { useRef, useState } from "react";
+import { sendJson } from "@/src/lib/sendJson";
+import { uploadImage } from "@/src/lib/uploadImage";
 
 type MediaItem = { id: string; url: string };
-
-export default function ImageUploadGrid({
-  section,
-  items,
-  maxCount,
-  onChange,
-}: {
+type Props = {
   section: "carousel" | "gallery";
   items: MediaItem[];
   maxCount: number;
   onChange: (items: MediaItem[]) => void;
-}) {
-  const fileInputRef = useRef<HTMLInputElement>(null);
-  const [uploading, setUploading] = useState(false);
+};
+
+// Carousel and gallery. Removing an image also deletes its file from storage.
+export default function ImageUploadGrid({ section, items, maxCount, onChange }: Props) {
+  const fileInput = useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
-  async function handleFileSelected(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    e.target.value = ""; // allow re-selecting the same file again later
-    if (!file) return;
-
+  async function run(action: () => Promise<void>) {
+    setBusy(true);
     setError("");
-    if (file.size > 1024 * 1024) {
-      setError("Image must be 1MB or smaller.");
-      return;
-    }
-
-    setUploading(true);
     try {
-      const formData = new FormData();
-      formData.append("file", file);
-      formData.append("section", section);
-      const res = await fetch("/api/media/upload", { method: "POST", body: formData });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || "Upload failed");
-      onChange([...items, data.media]);
-    } catch (err: any) {
-      console.error(err);
-      setError(err.message || "Could not upload image.");
-    } finally {
-      setUploading(false);
-    }
-  }
-
-  async function handleDelete(id: string) {
-    if (!confirm("Remove this image?")) return;
-    try {
-      const res = await fetch(`/api/media/${id}`, { method: "DELETE" });
-      if (!res.ok) throw new Error("Delete failed");
-      onChange(items.filter((m) => m.id !== id));
+      await action();
     } catch (err) {
-      console.error(err);
-      alert("Could not remove this image.");
+      setError((err as Error).message);
+    } finally {
+      setBusy(false);
     }
   }
 
-  const atLimit = items.length >= maxCount;
+  function choose(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (file) run(async () => onChange([...items, (await uploadImage(file, section)).media]));
+  }
+
+  function remove(id: string) {
+    if (!confirm("Remove this image?")) return;
+    run(async () => {
+      await sendJson(`/api/media/${id}`, "DELETE");
+      onChange(items.filter((m) => m.id !== id));
+    });
+  }
 
   return (
     <div>
-      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 mb-3">
-        {items.map((item) => (
-          <div
-            key={item.id}
-            className="relative group rounded-lg overflow-hidden border border-gray-100 aspect-square bg-gray-50"
-          >
+      <div className="mb-3 grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
+        {items.map((item, i) => (
+          <div key={item.id} className="overflow-hidden rounded-lg border border-ink/10 bg-paper">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={item.url} alt="" className="w-full h-full object-cover" />
+            <img src={item.url} alt={`Image ${i + 1}`} className="aspect-[4/3] w-full object-cover" />
             <button
               type="button"
-              onClick={() => handleDelete(item.id)}
-              className="absolute top-1.5 right-1.5 w-6 h-6 flex items-center justify-center rounded-full bg-black/60 text-white text-xs opacity-0 group-hover:opacity-100 transition-opacity"
-              title="Remove"
+              onClick={() => remove(item.id)}
+              disabled={busy}
+              className="w-full py-2 text-sm font-medium text-red-700 hover:bg-red-50 disabled:opacity-50"
             >
-              ✕
+              Remove
             </button>
           </div>
         ))}
-
-        {!atLimit && (
+        {items.length < maxCount && (
           <button
             type="button"
-            onClick={() => fileInputRef.current?.click()}
-            disabled={uploading}
-            className="aspect-square rounded-lg border-2 border-dashed flex flex-col items-center justify-center text-xs font-semibold gap-1 transition-colors hover:bg-black/[0.02] disabled:opacity-50"
-            style={{ borderColor: "var(--agency-color)", color: "var(--agency-color)" }}
+            onClick={() => fileInput.current?.click()}
+            disabled={busy}
+            className="flex min-h-28 items-center justify-center rounded-lg border-2 border-dashed border-ink/20 text-sm font-semibold text-ink hover:border-brand hover:text-brand disabled:opacity-50"
           >
-            <span className="text-lg leading-none">+</span>
-            {uploading ? "Uploading..." : "Add Image"}
+            {busy ? "Please wait..." : "Add image"}
           </button>
         )}
       </div>
-
-      <p className="text-xs text-gray-400">
-        {items.length} / {maxCount} images · max 1MB each
+      <p className="text-xs text-gray-600">
+        {items.length} of {maxCount} images. JPG, PNG or WebP, up to 1MB each.
+        {items.length >= maxCount && " Remove one to add another."}
       </p>
-      {error && <p className="text-xs text-red-600 mt-1">{error}</p>}
-
-      <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={handleFileSelected} />
+      {error && <p role="alert" className="mt-1 text-sm font-medium text-red-700">{error}</p>}
+      <input ref={fileInput} type="file" accept="image/jpeg,image/png,image/webp" aria-label="Add image" className="hidden" onChange={choose} />
     </div>
   );
 }

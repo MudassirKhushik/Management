@@ -34,3 +34,16 @@ export function lastMonthToDate(now: Date = new Date()): { from: Date; to: Date 
 export function monthStart(now: Date = new Date()): Date {
   return new Date(Date.parse(`${todayInPakistan(now).slice(0, 7)}-01`) - PKT_OFFSET_MS);
 }
+
+// The moment a Pakistani calendar date ("YYYY-MM-DD") began, for comparing with createdAt.
+export function dayStart(date: string): Date {
+  return new Date(Date.parse(date) - PKT_OFFSET_MS);
+}
+
+export function nextDay(date: string, days = 1): string {
+  return new Date(Date.parse(date) + days * DAY_MS).toISOString().slice(0, 10);
+}
+
+export function lastDayOfMonth(month: string): string {
+  return nextDay(addMonths(`${month}-01`, 1), -1);
+}

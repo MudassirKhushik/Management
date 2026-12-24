@@ -13,18 +13,16 @@ export function createBaseStyles(accent: string) {
 
     headerRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 6 },
     logoRow: { flexDirection: "column" },
-    logoBig: { width: 200, height: 112, objectFit: "contain" },
+    logoBig: { width: 200, height: 100, objectFit: "contain", objectPosition: "0% 50%" },
     agencyNameFallback: { fontSize: 25, fontFamily: "Helvetica-Bold" },
-    branchesText: { fontSize: 8, color: "#9A9A9A", marginTop: 6, maxWidth: 260 },
+    branchesText: { fontSize: 8.5, color: "#5F5F5F", marginTop: 4, maxWidth: 260 },
     docTitleBlock: { alignItems: "flex-end" },
     docTitle: { fontSize: 30, fontFamily: "Helvetica-Bold", letterSpacing: 2, color: accent },
     badgeRow: { flexDirection: "row", gap: 8, marginTop: 10 },
     badge: { backgroundColor: accent, color: "white", paddingVertical: 7, paddingHorizontal: 13, borderRadius: 4, fontSize: 9.5 },
-    licenseText: { fontSize: 8, color: "#9A9A9A", marginTop: 6 },
+    licenseText: { fontSize: 8, color: "#5F5F5F", marginTop: 6 },
 
-    dotDivider: { flexDirection: "row", alignItems: "center", justifyContent: "center", marginVertical: 18, gap: 8 },
-    dotLine: { flex: 1, height: 1, backgroundColor: "#E0E0E0" },
-    dotMark: { fontSize: 11, color: accent },
+    divider: { height: 1, backgroundColor: "#E0E0E0", marginVertical: 14 },
 
     sectionRow: { flexDirection: "row", gap: 16, marginBottom: 20 },
     infoCard: { flex: 1, border: "1pt solid #E5E1D8", borderRadius: 8, overflow: "hidden" },
@@ -63,12 +61,12 @@ export function createBaseStyles(accent: string) {
     footerCol: { flex: 1 },
     footerTitle: { fontSize: 9.5, fontFamily: "Helvetica-Bold", color: accent, textTransform: "uppercase", marginBottom: 7, letterSpacing: 0.6 },
     footerText: { fontSize: 9, color: "#6B6B6B", marginBottom: 3 },
-    policyText: { fontSize: 8.5, color: "#9A9A9A", marginTop: 3 },
+    policyText: { fontSize: 8.5, color: "#5F5F5F", marginTop: 3 },
     signOff: { marginTop: 16, alignItems: "flex-end" },
     signOffText: { fontSize: 9.5, color: "#6B6B6B" },
 
     qrBlock: { alignItems: "center" },
     qrImage: { width: 88, height: 88 },
-    qrCaption: { fontSize: 8, color: "#9A9A9A", marginTop: 4, textAlign: "center" },
+    qrCaption: { fontSize: 8, color: "#5F5F5F", marginTop: 4, textAlign: "center" },
   });
 }

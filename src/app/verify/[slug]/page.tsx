@@ -1,61 +1,33 @@
-// src/app/verify/[slug]/page.tsx
-//
-// One public verification page for every voucher — hotel, transport,
-// flight, visa, package. Deliberately shows NO booking data: just the
-// agency's identity, so a scan confirms "this voucher came from a real
-// agency" without leaking a guest's itinerary to whoever finds the paper.
+// One public page for the QR code on every voucher. It shows only who the agency
+// is: no booking data, because anyone who finds the paper can scan it.
 
-import { prisma } from "@/src/lib/prisma";
 import { notFound } from "next/navigation";
-
-export const dynamic = "force-dynamic";
+import { brandColors } from "@/src/lib/brandColors";
+import { prisma } from "@/src/lib/prisma";
 
 export default async function VerifyAgencyPage({ params }: { params: Promise<{ slug: string }> }) {
-  const { slug } = await params;
-
   const agency = await prisma.agency.findUnique({
-    where: { slug },
+    where: { slug: (await params).slug },
     select: { name: true, city: true, logoUrl: true, primaryColor: true, isActive: true, licenseNo: true },
   });
-
-  if (!agency || !agency.isActive) notFound();
-
-  const accent = agency.primaryColor || "#D2232A";
+  if (!agency?.isActive) notFound();
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[#FAF9F6] p-6">
-      <div className="w-full max-w-md bg-white rounded-2xl shadow-sm border border-black/5 p-8 text-center">
-        {agency.logoUrl ? (
+    <main style={brandColors(agency.primaryColor)} className="flex min-h-screen items-center justify-center bg-paper p-5">
+      <div className="w-full max-w-md rounded-xl border-t-8 border-brand bg-white p-8 shadow-sm">
+        {agency.logoUrl && (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={agency.logoUrl} alt={agency.name} className="h-20 w-auto mx-auto mb-5 object-contain" />
-        ) : (
-          <h1 className="text-2xl font-black uppercase tracking-tight mb-5 text-[#121212]">{agency.name}</h1>
+          <img src={agency.logoUrl} alt="" className="mb-6 h-20 w-auto max-w-full object-contain" />
         )}
-
-        <div
-          className="inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-xs font-bold uppercase tracking-wide text-white mb-5"
-          style={{ backgroundColor: accent }}
-        >
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
-            <polyline points="20 6 9 17 4 12" />
-          </svg>
-          Verified Agency
-        </div>
-
-        <p className="text-sm text-gray-600 leading-relaxed">
-          This document was issued by <span className="font-semibold text-[#121212]">{agency.name}</span>
-          {agency.city ? `, a licensed travel agency based in ${agency.city}` : ", a licensed travel agency"}, providing
-          Hajj, Umrah and international tour services.
+        <h1 className="font-display text-4xl font-bold leading-none text-ink">Issued by {agency.name}</h1>
+        <p className="mt-4 text-gray-700">
+          {agency.name}{agency.city ? `, ${agency.city},` : ""} is registered on our system and its vouchers carry this code.
         </p>
-
-        {agency.licenseNo && (
-          <p className="text-xs text-gray-400 mt-4">License No: {agency.licenseNo}</p>
-        )}
-
-        <p className="text-[11px] text-gray-400 mt-6 pt-5 border-t border-gray-100">
-          For any query regarding this document, please contact the agency using the numbers printed on your voucher.
+        {agency.licenseNo && <p className="mt-4 font-medium text-ink">License no. {agency.licenseNo}</p>}
+        <p className="mt-6 border-t border-ink/10 pt-5 text-sm text-gray-600">
+          To check the details of a booking, call the agency on the numbers printed on the voucher.
         </p>
       </div>
-    </div>
+    </main>
   );
 }

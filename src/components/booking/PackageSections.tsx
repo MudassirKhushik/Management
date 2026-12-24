@@ -12,6 +12,7 @@
 
 "use client";
 
+import { formatAmount } from "@/src/lib/formatMoney";
 import { HotelRow, MEAL_PLANS } from "@/src/lib/hotelBookingTypes";
 import { TransportRow } from "@/src/lib/transportBookingTypes";
 import { VisaRow, PROCESSING_TYPES } from "@/src/lib/visaBookingTypes";
@@ -19,8 +20,8 @@ import { calculateHotelEntryTotals } from "@/src/lib/pricingCalculations";
 import VendorSelect from "@/src/components/booking/VendorSelect";
 
 const inputClass =
-  "w-full rounded-lg border border-gray-200 px-3.5 py-2.5 text-sm focus:outline-none transition-colors";
-const labelClass = "block text-xs font-semibold uppercase tracking-wide text-gray-500 mb-1.5";
+  "w-full border bg-white text-sm";
+const labelClass = "mb-1.5 block text-sm font-medium text-gray-700";
 
 function RowShell({
   title,
@@ -32,12 +33,12 @@ function RowShell({
   children: React.ReactNode;
 }) {
   return (
-    <div className="rounded-xl border border-gray-100 bg-gray-50/60 p-4">
+    <div className="rounded-lg border border-ink/10 bg-paper p-4">
       <div className="flex justify-between items-center mb-3">
-        <span className="text-sm font-semibold text-[#121212]">{title}</span>
+        <span className="text-sm font-semibold text-ink">{title}</span>
         <button
           type="button"
-          className="text-xs font-semibold text-red-500 hover:text-red-700 transition-colors"
+          className="text-xs font-semibold text-red-700 hover:text-red-900 transition-colors"
           onClick={onRemove}
         >
           Remove
@@ -136,8 +137,8 @@ export function HotelRowFields({
       {/* Simple room x night pricing — same formula and same two fields as
           the standalone Hotel booking form. Adults/children above are
           headcount only now, kept for record-keeping, no pricing effect. */}
-      <div className="mt-4 rounded-lg border border-gray-100 bg-white p-3">
-        <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-400 mb-2">
+      <div className="mt-4 rounded-lg border border-ink/10 bg-white p-3">
+        <p className="text-xs text-gray-600 mb-2">
           Pricing (SAR, per room per night)
         </p>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -153,13 +154,13 @@ export function HotelRowFields({
           </div>
         </div>
         <div className="mt-3 flex flex-wrap gap-4 text-xs">
-          <span className="text-gray-500">Nights: <span className="font-bold text-[#121212]">{totals.nights}</span></span>
-          <span className="text-gray-500">
-            Line Selling: <span className="font-bold text-[#121212]">SAR {totals.sellingTotal.toFixed(2)}</span>
+          <span className="text-gray-600">Nights: <span className="font-bold text-ink">{totals.nights}</span></span>
+          <span className="text-gray-600">
+            Line Selling: <span className="font-bold text-ink">SAR {formatAmount(totals.sellingTotal)}</span>
           </span>
-          <span className="text-gray-500">
-            = <span className="font-bold" style={{ color: "var(--agency-color)" }}>
-              PKR {(totals.sellingTotal * (exchangeRate || 1)).toFixed(2)}
+          <span className="text-gray-600">
+            = <span className="font-bold" style={{ color: "var(--brand)" }}>
+              PKR {formatAmount(totals.sellingTotal * (exchangeRate || 1))}
             </span>
           </span>
         </div>
@@ -331,16 +332,16 @@ export function SectionCard({
   children: React.ReactNode;
 }) {
   return (
-    <section className="bg-white rounded-2xl shadow-sm border border-gray-100 p-5">
+    <section className="rounded-xl border border-ink/10 bg-white shadow-xs p-5">
       <label className="flex items-center gap-3 cursor-pointer mb-4">
         <input
           type="checkbox"
           checked={enabled}
           onChange={(e) => onToggle(e.target.checked)}
           className="w-4 h-4 rounded"
-          style={{ accentColor: "var(--agency-color)" }}
+          style={{ accentColor: "var(--brand)" }}
         />
-        <span className="text-xs font-bold uppercase tracking-widest" style={{ color: "var(--agency-color)" }}>
+        <span className="text-base font-semibold text-ink">
           {title}
         </span>
       </label>
@@ -352,7 +353,7 @@ export function SectionCard({
             type="button"
             onClick={onAdd}
             className="w-full mt-4 rounded-lg border-2 border-dashed py-2.5 text-sm font-semibold transition-colors hover:bg-black/[0.02]"
-            style={{ borderColor: "var(--agency-color)", color: "var(--agency-color)" }}
+            style={{ borderColor: "var(--brand)", color: "var(--brand)" }}
           >
             {addLabel}
           </button>

@@ -17,3 +17,10 @@ export function formatPKR(amount: number): string {
   const rounded = Math.round(amount) || 0; // || 0 also turns -0 into 0
   return `${rounded < 0 ? "-" : ""}Rs ${lakhGrouping.format(Math.abs(rounded))}`;
 }
+
+const twoDecimals = new Intl.NumberFormat("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+// Exact amount without a currency sign: 1234567.5 -> "12,34,567.50"
+export function formatAmount(amount: number): string {
+  return twoDecimals.format(Math.round(amount * 100) / 100 || 0);
+}

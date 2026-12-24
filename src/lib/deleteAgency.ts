@@ -25,6 +25,7 @@ export async function deleteAgencyRows(agencyId: string) {
     prisma.vendor.deleteMany({ where }),
     prisma.agencySequence.deleteMany({ where }),
     prisma.subscriptionPayment.deleteMany({ where }),
+    prisma.expense.deleteMany({ where }),
     prisma.user.deleteMany({ where }),
     prisma.agency.delete({ where: { id: agencyId } }),
   ]);
