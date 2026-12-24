@@ -35,14 +35,9 @@ export function RailNavLink({
       title={collapsed ? String(children) : undefined}
       aria-current={active ? "page" : undefined}
       className={`relative flex items-center rounded-lg text-sm transition-colors ${
-        collapsed ? "justify-center h-11 w-11 mx-auto" : `gap-3 px-4 py-2.5 ${indent ? "pl-6" : ""}`
-      } ${active ? "bg-white/10 text-white font-semibold" : "text-white/85 hover:bg-white/10 hover:text-white"}`}
+        collapsed ? "justify-center h-11 w-11 shrink-0 mx-auto" : `gap-3 px-4 py-2.5 ${indent ? "pl-6" : ""}`
+      } ${active ? "bg-brand text-white font-semibold" : "text-white/85 hover:bg-white/10 hover:text-white"}`}
     >
-      {active && (
-        <span
-          className="absolute left-0 top-1/2 -translate-y-1/2 h-5 w-[3px] rounded-r bg-brand"
-        />
-      )}
       {icon && <span className="shrink-0">{icon}</span>}
       {!collapsed && <span className="truncate">{children}</span>}
     </Link>

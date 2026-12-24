@@ -5,7 +5,7 @@
 //   - calendar dates (check-in, pickup, flight time): the local date, saved as if it were UTC
 //   - instants (createdAt): the real moment
 
-import { todayInPakistan } from "@/src/lib/subscription";
+import { addMonths, todayInPakistan } from "@/src/lib/subscription";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const PKT_OFFSET_MS = 5 * 60 * 60 * 1000;
@@ -18,6 +18,16 @@ export function calendarDay(offsetDays: number, now: Date = new Date()): Date {
 // The Pakistani month an instant falls in: "2026-12".
 export function monthKey(instant: Date): string {
   return new Date(instant.getTime() + PKT_OFFSET_MS).toISOString().slice(0, 7);
+}
+
+// The same number of days of last month as have passed of this one, so a month in
+// progress is compared fairly: on 24 December this is 1 to 24 November.
+export function lastMonthToDate(now: Date = new Date()): { from: Date; to: Date } {
+  const today = todayInPakistan(now);
+  const from = new Date(Date.parse(addMonths(`${today.slice(0, 7)}-01`, -1)) - PKT_OFFSET_MS);
+  const sameDay = new Date(from.getTime() + Number(today.slice(8)) * DAY_MS);
+  const monthEnd = monthStart(now);
+  return { from, to: sameDay < monthEnd ? sameDay : monthEnd };
 }
 
 // The moment the current month began in Pakistan, for comparing with createdAt.

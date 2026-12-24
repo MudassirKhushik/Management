@@ -13,7 +13,7 @@ export function ProfitFigure({ profit }: { profit: number }) {
         type="button"
         onClick={() => setShown((v) => !v)}
         aria-label={shown ? "Hide profit" : "Show profit"}
-        className="ml-3 align-middle font-sans text-sm font-semibold text-ink underline underline-offset-2"
+        className="mt-2 block text-sm font-medium tracking-normal text-brand underline underline-offset-4"
       >
         {shown ? "Hide" : "Show"}
       </button>

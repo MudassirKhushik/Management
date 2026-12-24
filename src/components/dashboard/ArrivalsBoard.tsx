@@ -4,16 +4,18 @@ import { useState } from "react";
 import Link from "next/link";
 import type { ArrivalEvent } from "@/src/lib/dashboard";
 import { KindIcon } from "./bookingTypes";
+import { Panel } from "./Panel";
+
+const COLUMNS = "md:grid-cols-[11rem_minmax(0,1fr)_minmax(0,1.5fr)_8rem]";
 
 function formatDay(date: string) {
   return new Date(date).toLocaleDateString("en-GB", {
-    weekday: "short", day: "2-digit", month: "short", timeZone: "UTC",
+    weekday: "short", day: "numeric", month: "short", timeZone: "UTC",
   });
 }
 
 type Props = { events: ArrivalEvent[]; today: string; tomorrow: string; upcomingDays: number };
 
-// Styled like an airport departures board.
 export function ArrivalsBoard({ events, today, tomorrow, upcomingDays }: Props) {
   const [tab, setTab] = useState("Today");
   const [search, setSearch] = useState("");
@@ -26,62 +28,75 @@ export function ArrivalsBoard({ events, today, tomorrow, upcomingDays }: Props) 
   const query = search.trim().toLowerCase();
   const visible = tabs[tab].filter((e) => `${e.guestName} ${e.detail}`.toLowerCase().includes(query));
 
-  return (
-    <section aria-labelledby="arrivals" className="overflow-hidden rounded-lg bg-ink text-white">
-      <div className="flex flex-wrap items-center gap-x-6 gap-y-3 px-5 pt-5">
-        <h2 id="arrivals" className="font-display text-3xl font-bold">Arrivals and departures</h2>
-        <input
-          type="search"
-          aria-label="Search arrivals and departures"
-          placeholder="Guest, hotel or route"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          className="w-full border bg-white text-sm text-ink placeholder:text-gray-500 sm:ml-auto sm:w-60"
-        />
-      </div>
-      <div className="mt-4 flex flex-wrap gap-1 border-b border-white/20 px-4 pb-4">
+  const controls = (
+    <div className="flex w-full flex-wrap items-center gap-3 lg:w-auto">
+      <div className="flex w-full justify-between rounded-lg bg-ink/5 p-1 sm:w-auto">
         {Object.entries(tabs).map(([name, items]) => (
           <button
             key={name}
             type="button"
             aria-pressed={tab === name}
             onClick={() => setTab(name)}
-            className={`rounded px-3 py-2 text-sm font-semibold ${
-              tab === name ? "bg-brand text-white" : "text-white/80 hover:bg-white/10"
+            className={`flex items-center gap-1 whitespace-nowrap rounded-md px-1.5 py-1.5 text-[0.8125rem] font-medium sm:gap-1.5 sm:px-3 sm:text-sm ${
+              tab === name ? "bg-white text-ink shadow-xs" : "text-gray-600 hover:text-ink"
             }`}
           >
-            {name} ({items.length})
+            {name}
+            <span className={`rounded-full px-1.5 text-xs tabular-nums ${tab === name ? "bg-brand text-white" : "bg-ink/10"}`}>
+              {items.length}
+            </span>
           </button>
         ))}
       </div>
+      <input
+        type="search"
+        aria-label="Search arrivals and departures"
+        placeholder="Guest, hotel or route"
+        value={search}
+        onChange={(e) => setSearch(e.target.value)}
+        className="w-full border text-sm sm:w-56"
+      />
+    </div>
+  );
+
+  return (
+    <Panel title="Arrivals and departures" note="Check-ins, check-outs, pickups and flights" aside={controls}>
       {visible.length === 0 ? (
-        <p className="px-5 py-12 text-center text-white/95">
+        <p className="border-t border-ink/10 px-5 py-14 text-center text-gray-600">
           {query ? "Nothing matches your search." : "Nothing scheduled."}
         </p>
       ) : (
-        <ul className="max-h-80 divide-y divide-white/10 overflow-y-auto">
-          {visible.map((e) => (
-            <li key={e.id}>
-              <Link
-                href={e.href}
-                className="grid grid-cols-[2rem_1fr_auto] items-center gap-x-4 px-5 py-3 hover:bg-white/10 focus-visible:bg-white/10 focus-visible:outline-none md:grid-cols-[2rem_6rem_minmax(0,1fr)_minmax(0,1.6fr)_9rem]"
-              >
-                <KindIcon kind={e.type} tone="solid" />
-                <span className="hidden text-sm font-semibold md:block">{e.label}</span>
-                <span className="min-w-0">
-                  <span className="block truncate font-semibold">{e.guestName}</span>
-                  <span className="block truncate text-sm text-white/95 md:hidden">{e.label}: {e.detail}</span>
-                </span>
-                <span className="hidden truncate text-sm text-white/95 md:block">{e.detail}</span>
-                <span className="text-right text-sm tabular-nums text-white/95">
-                  {formatDay(e.date)}
-                  {e.time && <span className="ml-2 font-semibold text-white">{e.time}</span>}
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
+        <>
+          <div aria-hidden className={`hidden gap-x-4 border-y border-ink/10 bg-paper px-5 py-2.5 text-sm text-gray-600 md:grid ${COLUMNS}`}>
+            <span>Event</span><span>Guest</span><span>Details</span><span className="text-right">When</span>
+          </div>
+          <ul className="max-h-80 divide-y divide-ink/10 overflow-y-auto border-t border-ink/10 md:border-t-0">
+            {visible.map((e) => (
+              <li key={e.id}>
+                <Link
+                  href={e.href}
+                  className={`grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 px-5 py-3 hover:bg-paper ${COLUMNS}`}
+                >
+                  <span className="flex min-w-0 items-center gap-3">
+                    <KindIcon kind={e.type} tone="brand" />
+                    <span className="hidden text-sm text-ink md:block">{e.label}</span>
+                    <span className="min-w-0 md:hidden">
+                      <span className="block truncate font-medium text-ink">{e.guestName}</span>
+                      <span className="block truncate text-sm text-gray-600">{e.label}: {e.detail}</span>
+                    </span>
+                  </span>
+                  <span className="hidden truncate font-medium text-ink md:block">{e.guestName}</span>
+                  <span className="hidden truncate text-sm text-gray-600 md:block">{e.detail}</span>
+                  <span className="text-right text-sm text-gray-600">
+                    {e.time && <span className="block font-semibold tabular-nums text-ink">{e.time}</span>}
+                    {formatDay(e.date)}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </>
       )}
-    </section>
+    </Panel>
   );
 }

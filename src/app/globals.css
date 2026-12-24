@@ -16,12 +16,10 @@
 /* Set per agency by src/lib/brandColors.ts; these are only the fallbacks. */
 :root {
   --brand: #D2232A;
-  --brand-tint: #F9E0E1;
 }
 
 @theme inline {
   --color-brand: var(--brand);
-  --color-brand-tint: var(--brand-tint);
 }
 
 body {

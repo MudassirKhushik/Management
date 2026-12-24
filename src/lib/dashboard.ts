@@ -4,7 +4,7 @@
 // browser receives a few totals instead of every booking. All money is PKR.
 
 import { prisma } from "@/src/lib/prisma";
-import { calendarDay, monthKey, monthStart } from "@/src/lib/pakistanTime";
+import { calendarDay, lastMonthToDate, monthKey, monthStart } from "@/src/lib/pakistanTime";
 import { addMonths } from "@/src/lib/subscription";
 import {
   calculateFooterTotals,
@@ -148,6 +148,8 @@ export async function getDashboardSummary(agencyId: string) {
   const counts: Record<BookingKind, number> = { package: 0, hotel: 0, transport: 0, flight: 0, visa: 0 };
   const owedToVendor = new Map<string, number>();
   const dues: Due[] = [];
+  const lastMonth = lastMonthToDate();
+  let salesLastMonth = 0;
   let sales = 0;
   let profit = 0;
 
@@ -156,6 +158,7 @@ export async function getDashboardSummary(agencyId: string) {
     const month = monthKey(b.createdAt);
     const monthSales = trend.get(month);
     if (monthSales !== undefined) trend.set(month, monthSales + totals.sales);
+    if (b.createdAt >= lastMonth.from && b.createdAt < lastMonth.to) salesLastMonth += totals.sales;
     if (month === thisMonth) {
       counts[b.kind] += 1;
       salesByKind[b.kind] += totals.sales;
@@ -179,16 +182,23 @@ export async function getDashboardSummary(agencyId: string) {
 
   // Overpaid vendors do not reduce what is owed to the others.
   let payable = 0;
+  let vendorsToPay = 0;
   for (const [vendorId, owed] of owedToVendor) {
-    payable += Math.max(0, owed - (paidToVendor.get(vendorId) ?? 0));
+    const balance = owed - (paidToVendor.get(vendorId) ?? 0);
+    if (balance >= 1) {
+      payable += balance;
+      vendorsToPay += 1;
+    }
   }
 
   dues.sort((a, b) => b.amount - a.amount);
   return {
     sales,
+    salesLastMonth, // same days of last month
     profit,
     receivable: dues.reduce((sum, d) => sum + d.amount, 0),
     payable,
+    vendorsToPay,
     counts,
     salesByKind,
     salesByMonth: Array.from(trend, ([month, amount]) => ({ month, amount })),

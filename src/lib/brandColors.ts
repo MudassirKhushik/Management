@@ -44,6 +44,5 @@ export function brandColors(primaryColor: string | null | undefined) {
   return {
     "--agency-color": toHex(color),
     "--brand": toHex(darkenFor(color, 4.6)), // buttons, bars, icons
-    "--brand-tint": toHex(mix(color, 255, 0.86)), // soft fills
   } as React.CSSProperties;
 }

@@ -19,28 +19,19 @@ export const BOOKING_TYPES: {
   { kind: "visa", name: "Visa", path: "/portal/visa-bookings", color: "#C7317A", Icon: IconVisa },
 ];
 
-// "own" = the type's own colour, "brand" = soft agency colour, "solid" = full agency colour.
-export function KindIcon({ kind, tone }: { kind: BookingKind; tone: "own" | "brand" | "solid" }) {
+// "own" = the type's own colour, "brand" = the agency's colour.
+export function KindIcon({ kind, tone }: { kind: BookingKind; tone: "own" | "brand" }) {
   const type = BOOKING_TYPES.find((t) => t.kind === kind)!;
-  if (tone === "own") return <IconTile color={type.color}><type.Icon /></IconTile>;
-  return (
-    <span
-      aria-hidden
-      className={`flex size-8 shrink-0 items-center justify-center rounded ${
-        tone === "solid" ? "bg-brand text-white" : "bg-brand-tint text-brand"
-      }`}
-    >
-      <type.Icon />
-    </span>
-  );
+  return <IconTile color={tone === "own" ? type.color : "var(--brand)"}><type.Icon /></IconTile>;
 }
 
+// An icon on a soft tint of its own colour.
 export function IconTile({ color, children }: { color: string; children: React.ReactNode }) {
   return (
     <span
       aria-hidden
-      className="flex size-8 shrink-0 items-center justify-center rounded text-white"
-      style={{ backgroundColor: color }}
+      className="flex size-9 shrink-0 items-center justify-center rounded-lg"
+      style={{ color, backgroundColor: `color-mix(in srgb, ${color} 12%, white)` }}
     >
       {children}
     </span>
