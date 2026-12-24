@@ -1,6 +1,7 @@
 import { cookies } from "next/headers";
 import { auth, signOut } from "../../../../auth";
 import { prisma } from "@/src/lib/prisma";
+import { getSubscriptionState } from "@/src/lib/subscription";
 import { PortalHeader } from "@/src/components/portal/PortalHeader";
 import { PortalFooter } from "@/src/components/portal/PortalFooter";
 import { AgencyThemeProvider } from "@/src/hooks/useAgencyTheme";
@@ -55,7 +56,7 @@ export default async function PortalLayout({ children }: { children: React.React
   const dbAgency = session?.user?.agencyId
     ? await prisma.agency.findUnique({
         where: { id: session.user.agencyId },
-        select: { name: true, slug: true, city: true, primaryColor: true, logoUrl: true },
+        select: { name: true, slug: true, city: true, primaryColor: true, logoUrl: true, subscriptionDueAt: true },
       })
     : null;
 
@@ -66,6 +67,8 @@ export default async function PortalLayout({ children }: { children: React.React
     primaryColor: dbAgency?.primaryColor || (session?.user as any)?.agencyColor || null,
     logoUrl: dbAgency?.logoUrl || (session?.user as any)?.agencyLogoUrl || null,
   };
+
+  const subscription = getSubscriptionState(dbAgency?.subscriptionDueAt);
 
   const cookieStore = await cookies();
   const defaultCollapsed = cookieStore.get("sidebar-collapsed")?.value === "1";
@@ -200,6 +203,15 @@ export default async function PortalLayout({ children }: { children: React.React
         sidebar={sidebar}
       >
         <PortalHeader />
+        {subscription.status === "warning" && (
+          <div role="alert" className="bg-red-600 text-white text-sm font-medium px-4 py-3 text-center">
+            Your subscription payment is overdue.{" "}
+            {subscription.daysLeft === 1
+              ? "Login will be paused after today."
+              : `Login will be paused in ${subscription.daysLeft} days.`}{" "}
+            Please pay MY Digital Solutions to keep your account open.
+          </div>
+        )}
         <div className="flex-1">{children}</div>
         <PortalFooter />
       </SidebarShell>

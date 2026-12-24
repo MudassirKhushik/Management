@@ -83,7 +83,13 @@ export default function LoginPage() {
     const res = await signIn("credentials", { email, password, redirect: false });
 
     if (res?.error) {
-      setError("Invalid email or password.");
+      setError(
+        res.code === "payment_overdue"
+          ? "Your subscription payment is overdue, so login is paused. Please contact MY Digital Solutions."
+          : res.code === "suspended"
+            ? "This account is locked. Please contact MY Digital Solutions."
+            : "Invalid email or password."
+      );
       setLoading(false);
       return;
     }

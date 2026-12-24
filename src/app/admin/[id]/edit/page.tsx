@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
+import { PaymentHistory } from "@/src/components/admin/PaymentHistory";
+import { toDay } from "@/src/lib/subscription";
 
 const BRAND = "#D2232A";
 
@@ -16,6 +18,7 @@ export default function EditAgencyPage() {
   const [primaryColor, setPrimaryColor] = useState("#D2232A");
   const [publicSiteEnabled, setPublicSiteEnabled] = useState(true);
   const [customDomain, setCustomDomain] = useState(""); // Naya state consistent variable keep karne ke liye
+  const [dueDate, setDueDate] = useState("");
   const [loginEmail, setLoginEmail] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -33,6 +36,7 @@ export default function EditAgencyPage() {
         setPrimaryColor(data.primaryColor || "#D2232A");
         setPublicSiteEnabled(data.publicSiteEnabled ?? true);
         setCustomDomain(data.customDomain || ""); // Prefill custom domain from DB
+        setDueDate(data.subscriptionDueAt ? toDay(data.subscriptionDueAt) : "");
         setLoginEmail(data.users?.[0]?.email || "—");
       } catch (err) {
         console.error(err);
@@ -62,7 +66,8 @@ export default function EditAgencyPage() {
           city, 
           primaryColor, 
           publicSiteEnabled,
-          customDomain: cleanDomain 
+          customDomain: cleanDomain,
+          subscriptionDueAt: dueDate || null,
         }),
       });
 
@@ -118,7 +123,22 @@ export default function EditAgencyPage() {
             onChange={(e) => setCustomDomain(e.target.value)}
           />
           <p className="text-xs text-gray-400 mt-1">
-            Without http:// or www (e.g., travelcraftours.com). 
+            e.g. travelcraftours.com. The domain must also be added in Vercel and its DNS pointed there.
+          </p>
+        </div>
+
+        <div>
+          <label htmlFor="due" className="block text-sm mb-1">Subscription due date (optional)</label>
+          <input
+            id="due"
+            type="date"
+            className="w-full border rounded px-3 py-2"
+            value={dueDate}
+            onChange={(e) => setDueDate(e.target.value)}
+          />
+          <p className="text-xs text-gray-500 mt-1">
+            After this date the agency sees a warning for 5 days, then its login stops. Leave empty
+            to never lock it for payment.
           </p>
         </div>
 
@@ -189,6 +209,7 @@ export default function EditAgencyPage() {
           </button>
         </div>
       </form>
+      <PaymentHistory agencyId={id} />
     </div>
   );
 }

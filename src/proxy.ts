@@ -1,12 +1,13 @@
 import { auth } from "../auth";
 import { NextResponse } from "next/server";
 import { prisma } from "./lib/prisma";
+import { getSubscriptionState } from "./lib/subscription";
 
 // ---------------------------------------------------------------------------
 // Small in-memory caches (per server instance; losing them is harmless).
 // ---------------------------------------------------------------------------
 const DOMAIN_TTL = 60 * 1000; // custom domain -> slug
-const AGENCY_TTL = 30 * 1000; // agency active flag
+const AGENCY_TTL = 30 * 1000; // agency allowed in (not locked, not overdue)
 const domainCache = new Map<string, { slug: string | null; ts: number }>();
 const agencyActiveCache = new Map<string, { active: boolean; ts: number }>();
 
@@ -60,9 +61,11 @@ async function isAgencyActive(agencyId: string): Promise<boolean> {
   try {
     const agency = await prisma.agency.findUnique({
       where: { id: agencyId },
-      select: { isActive: true },
+      select: { isActive: true, subscriptionDueAt: true },
     });
-    const active = !!agency?.isActive; // deleted agency => not active
+    // Deleted, manually locked, or payment overdue past the warning days => not allowed.
+    const active =
+      !!agency?.isActive && getSubscriptionState(agency.subscriptionDueAt).status !== "locked";
     agencyActiveCache.set(agencyId, { active, ts: Date.now() });
     return active;
   } catch (err) {
@@ -117,7 +120,7 @@ export default auth(async (req) => {
     return NextResponse.redirect(new URL("/admin", req.nextUrl));
   }
 
-  // ---- 3) Suspended agency = locked out of the portal AND every API ----
+  // ---- 3) Suspended or payment-overdue agency = locked out of the portal AND every API ----
   // One central check, so no individual route can forget it.
   if (
     isLoggedIn &&

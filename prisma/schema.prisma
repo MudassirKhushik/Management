@@ -49,6 +49,28 @@ model Agency {
   vendors        Vendor[]
   vendorPayments VendorPayment[]
   sequences      AgencySequence[]
+
+  // Subscription. null = no due date set, so billing never locks this agency.
+  // Otherwise: 5 warning days after this date, then login is blocked.
+  // (isActive=false is the separate, manual Super Admin lock.)
+  subscriptionDueAt    DateTime?
+  subscriptionPayments SubscriptionPayment[]
+}
+
+// What an agency pays US for the software (not their customers' payments).
+model SubscriptionPayment {
+  id        String    @id @default(cuid())
+  agencyId  String
+  agency    Agency    @relation(fields: [agencyId], references: [id])
+  amount    Decimal   @db.Decimal(12, 2)
+  currency  String    @default("PKR")
+  method    String    // see PAYMENT_METHODS in src/lib/subscription.ts
+  paidOn    DateTime
+  paidUntil DateTime  // the due date this payment moved the agency to
+  note      String?
+  createdAt DateTime  @default(now())
+
+  @@index([agencyId])
 }
 
 model BankAccount {
