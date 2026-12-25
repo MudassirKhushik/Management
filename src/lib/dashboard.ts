@@ -98,25 +98,25 @@ export async function getArrivals(
   range = { gte: calendarDay(0), lt: calendarDay(UPCOMING_DAYS + 1) }
 ): Promise<ArrivalEvent[]> {
   const guest = { select: { guestName: true } };
+  const include = { booking: guest, packageBooking: guest } as const;
+  const stay = { hotelBooking: guest, packageBooking: guest } as const;
+  const stayDates = { OR: [{ checkIn: range }, { checkOut: range }] };
 
+  // A row belongs to a single booking or to a package. Asking for both kinds in one
+  // query (OR) makes the database read every agency's rows, so each is asked alone.
   const [stays, transfers, flights] = await Promise.all([
-    prisma.hotelBookingEntry.findMany({
-      where: {
-        AND: [
-          { OR: [{ hotelBooking: { agencyId } }, { packageBooking: { agencyId } }] },
-          { OR: [{ checkIn: range }, { checkOut: range }] },
-        ],
-      },
-      include: { hotelBooking: guest, packageBooking: guest },
-    }),
-    prisma.transportSegment.findMany({
-      where: { pickupDate: range, OR: [{ booking: { agencyId } }, { packageBooking: { agencyId } }] },
-      include: { booking: guest, packageBooking: guest },
-    }),
-    prisma.flightSegment.findMany({
-      where: { departureDateTime: range, OR: [{ booking: { agencyId } }, { packageBooking: { agencyId } }] },
-      include: { booking: guest, packageBooking: guest },
-    }),
+    Promise.all([
+      prisma.hotelBookingEntry.findMany({ where: { hotelBooking: { agencyId }, ...stayDates }, include: stay }),
+      prisma.hotelBookingEntry.findMany({ where: { packageBooking: { agencyId }, ...stayDates }, include: stay }),
+    ]).then((lists) => lists.flat()),
+    Promise.all([
+      prisma.transportSegment.findMany({ where: { booking: { agencyId }, pickupDate: range }, include }),
+      prisma.transportSegment.findMany({ where: { packageBooking: { agencyId }, pickupDate: range }, include }),
+    ]).then((lists) => lists.flat()),
+    Promise.all([
+      prisma.flightSegment.findMany({ where: { booking: { agencyId }, departureDateTime: range }, include }),
+      prisma.flightSegment.findMany({ where: { packageBooking: { agencyId }, departureDateTime: range }, include }),
+    ]).then((lists) => lists.flat()),
   ]);
 
   const day = (d: Date) => d.toISOString().slice(0, 10);

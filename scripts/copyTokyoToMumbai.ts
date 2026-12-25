@@ -132,6 +132,16 @@ async function main() {
     await copyFiles(files, mumbaiKey);
     console.log("Copying rows...");
     await writeMumbai(mumbai, rows);
+
+    // Anything saved in Tokyo since it was read is not in Mumbai.
+    const late: string[] = [];
+    for (const [table, data] of rows) {
+      if ((await count(tokyo, table)) !== (JSON.parse(data) as unknown[]).length) late.push(table);
+    }
+    if (late.length > 0) {
+      console.log(`\nCopied, but Tokyo changed meanwhile in: ${late.join(", ")}. Do not switch the site. Ask for help first.`);
+      return;
+    }
     console.log("\nDone. Every table's row count matches Tokyo.");
   } finally {
     await Promise.all([tokyo.$disconnect(), mumbai.$disconnect()]);
