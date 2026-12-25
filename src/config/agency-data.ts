@@ -2,13 +2,13 @@
 // Text shown on every agency's website.
 
 export const SERVICES = [
-  { title: "Umrah packages", body: "Visa, flights, hotels in Makkah and Madinah, and transfers, arranged as one plan." },
-  { title: "Air tickets", body: "Domestic and international tickets for individuals, families and groups." },
-  { title: "Hotel booking", body: "Rooms chosen by budget, distance and group size, with a voucher for every stay." },
-  { title: "Visa assistance", body: "A clear list of the documents you need, checked before your application goes in." },
-  { title: "Transport", body: "Airport pickups, transfers between cities and ziyarat, by car, van or coach." },
-  { title: "Family and group tours", body: "Itineraries built around your dates, your group and the pace you prefer." },
-];
+  { icon: "package", title: "Umrah packages", body: "Visa, flights, hotels in Makkah and Madinah, and transfers, arranged as one plan." },
+  { icon: "flight", title: "Air tickets", body: "Domestic and international tickets for individuals, families and groups." },
+  { icon: "hotel", title: "Hotel booking", body: "Rooms chosen by budget, distance and group size, with a voucher for every stay." },
+  { icon: "visa", title: "Visa assistance", body: "A clear list of the documents you need, checked before your application goes in." },
+  { icon: "transport", title: "Transport", body: "Airport pickups, transfers between cities and ziyarat, by car, van or coach." },
+  { icon: "group", title: "Family and group tours", body: "Itineraries built around your dates, your group and the pace you prefer." },
+] as const;
 
 export const FAQS = [
   { q: "How do I book a package?", a: "Open the package you like and send us your phone number and the number of travellers. We call you back, confirm the dates and price, and explain the next steps." },

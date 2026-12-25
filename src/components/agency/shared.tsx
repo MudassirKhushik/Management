@@ -33,11 +33,11 @@ export function WhatsAppLink({ site, about, className, children }: LinkProps) {
   );
 }
 
-export function SectionTitle({ title, note, light }: { title: string; note?: string; light?: boolean }) {
+export function SectionTitle({ title, note }: { title: string; note?: string }) {
   return (
     <div className="mb-10 max-w-2xl md:mb-14">
-      <h2 className={`font-display text-4xl font-bold leading-none md:text-6xl ${light ? "text-white" : "text-ink"}`}>{title}</h2>
-      {note && <p className={`mt-4 text-lg ${light ? "text-white/80" : "text-gray-600"}`}>{note}</p>}
+      <h2 className="font-display text-4xl font-bold leading-none text-ink md:text-6xl">{title}</h2>
+      {note && <p className="mt-4 text-lg text-gray-600">{note}</p>}
     </div>
   );
 }

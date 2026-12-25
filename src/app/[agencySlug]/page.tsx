@@ -14,7 +14,7 @@ export default async function HomePage({ params }: { params: Promise<{ agencySlu
     <>
       <Hero site={site} base={base} />
       <Packages site={site} base={base} />
-      <Services />
+      <Services site={site} />
       <About site={site} />
       <Gallery site={site} />
       <Faq />

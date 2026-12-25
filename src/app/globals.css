@@ -69,7 +69,7 @@ body {
 }
 /* Reports are printed straight from the browser: only the page itself, in colour. */
 @media print {
-  @page { size: A4; margin: 12mm; }
+  @page { size: A4; margin: 12mm 12mm 14mm; @bottom-right { content: "Page " counter(page) " of " counter(pages); font: 8pt sans-serif; color: #555; } }
   body { background: white; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
   tr, dl > div { break-inside: avoid; }
   tfoot { display: table-row-group; } /* totals once at the end, not on every page */

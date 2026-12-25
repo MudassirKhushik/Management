@@ -34,3 +34,8 @@ export async function getVendorList(agencyId: string, q: string, page: number) {
   }));
   return { rows, total };
 }
+
+// Every vendor, inactive ones too: their ledgers can still be printed.
+export function getVendorNames(agencyId: string) {
+  return prisma.vendor.findMany({ where: { agencyId }, orderBy: { name: "asc" }, select: { id: true, name: true, vendorCode: true } });
+}

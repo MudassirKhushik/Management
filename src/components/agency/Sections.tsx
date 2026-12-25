@@ -1,7 +1,10 @@
 import Link from "next/link";
+import { IconFlight, IconGroup, IconHotel, IconPackage, IconTransport, IconVisa } from "@/src/components/portal/NavIcons";
 import { FAQS, SERVICES } from "@/src/config/agency-data";
 import type { Site } from "@/src/lib/site";
 import { images, SectionTitle, WhatsAppLink } from "./shared";
+
+const SERVICE_ICONS = { package: IconPackage, flight: IconFlight, hotel: IconHotel, visa: IconVisa, transport: IconTransport, group: IconGroup };
 
 const wrap = "mx-auto max-w-7xl px-5 md:px-8";
 const section = "scroll-mt-20 py-20 md:py-28";
@@ -42,20 +45,31 @@ export function Packages({ site, base }: { site: Site; base: string }) {
   );
 }
 
-export function Services() {
+// The agency's colour on one side, black on the other.
+export function Services({ site }: { site: Site }) {
   return (
-    <section id="services" className={`${section} bg-ink text-white`}>
-      <div className={wrap}>
-        <SectionTitle light title="What we arrange" note="Take the whole trip from us, or only the part you need." />
-        <ul className="grid gap-x-12 sm:grid-cols-2 lg:grid-cols-3">
-          {SERVICES.map((s) => (
-            <li key={s.title} className="border-t border-white/25 py-8">
-              <h3 className="font-display text-3xl font-bold">{s.title}</h3>
-              <p className="mt-3 text-white/80">{s.body}</p>
-            </li>
-          ))}
-        </ul>
+    <section id="services" className="scroll-mt-20 bg-ink text-white lg:grid lg:grid-cols-[minmax(20rem,1fr)_2fr]">
+      <div className="flex flex-col justify-center bg-brand px-5 py-16 md:px-8 lg:py-28 lg:pl-[max(2rem,calc((100vw-80rem)/2+2rem))] lg:pr-10">
+        <h2 className="font-display text-4xl font-bold leading-none md:text-6xl">What we arrange</h2>
+        <p className="mt-4 max-w-sm text-lg">Take the whole trip from us, or only the part you need.</p>
+        <WhatsAppLink site={site} className="mt-8 self-start rounded-md bg-white px-7 py-3.5 font-semibold text-ink hover:bg-ink hover:text-white">
+          Ask us about a trip
+        </WhatsAppLink>
       </div>
+      <ul className="grid gap-x-10 gap-y-10 px-5 py-16 sm:grid-cols-2 md:px-8 lg:py-28 lg:pl-14 lg:pr-[max(2rem,calc((100vw-80rem)/2+2rem))]">
+        {SERVICES.map((s) => {
+          const Icon = SERVICE_ICONS[s.icon];
+          return (
+            <li key={s.title} className="flex gap-5">
+              <span aria-hidden className="flex size-14 shrink-0 items-center justify-center rounded-lg bg-brand [&>svg]:size-7"><Icon /></span>
+              <div>
+                <h3 className="font-display text-3xl font-bold leading-none">{s.title}</h3>
+                <p className="mt-2 text-white/80">{s.body}</p>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
     </section>
   );
 }

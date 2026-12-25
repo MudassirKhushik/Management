@@ -38,7 +38,7 @@ export default async function ProfitAndLoss({ searchParams }: { searchParams: Re
         <div className="overflow-x-auto border-t border-ink/10">
           <table className="w-full min-w-[34rem] text-sm">
             <thead>
-              <tr className="text-gray-600 [&>th]:px-3 [&>th]:py-3 [&>th]:font-medium [&>th:first-child]:pl-5 [&>th:last-child]:pr-5">
+              <tr className="border-b-2 border-brand text-gray-700 [&>th]:px-3 [&>th]:py-3 [&>th]:font-medium [&>th:first-child]:pl-5 [&>th:last-child]:pr-5">
                 <th>PKR</th>
                 <th className="text-right!">This period</th>
                 <th className="text-right!">{shortDate(before.from)} to {shortDate(before.to)}</th>
@@ -57,7 +57,7 @@ export default async function ProfitAndLoss({ searchParams }: { searchParams: Re
               <Line total name="Total expenses" now={now.totals.expenses} before={previous.totals.expenses} />
             </tbody>
             <tfoot>
-              <tr className="bg-ink text-base font-semibold text-white [&>td]:px-3 [&>td]:py-4 [&>td:first-child]:pl-5 [&>td:last-child]:pr-5">
+              <tr className="bg-brand text-base font-semibold text-white [&>td]:px-3 [&>td]:py-4 [&>td:first-child]:pl-5 [&>td:last-child]:pr-5">
                 <td>{now.totals.netProfit < 0 ? "Net loss" : "Net profit"}</td>
                 <td className="whitespace-nowrap text-right tabular-nums">{formatPKR(now.totals.netProfit)}</td>
                 <td className="whitespace-nowrap text-right tabular-nums">{formatPKR(previous.totals.netProfit)}</td>

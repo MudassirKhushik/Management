@@ -10,12 +10,12 @@ export function Figures({ items }: { items: FigureData[] }) {
       {items.map(({ label, amount, note, strong }) => (
         <div
           key={label}
-          className={`rounded-xl border px-4 py-4 ${strong ? "border-ink bg-ink text-white" : "border-ink/10 bg-white text-ink"}`}
+          className={`rounded-xl border px-4 py-4 ${strong ? "border-brand bg-brand text-white" : "border-ink/10 bg-white text-ink"}`}
         >
-          <dt className={`text-sm ${strong ? "text-white/85" : "text-gray-600"}`}>{label}</dt>
+          <dt className={`text-sm ${strong ? "text-white" : "text-gray-600"}`}>{label}</dt>
           <dd className="mt-1 text-xl font-semibold tabular-nums tracking-tight sm:text-2xl print:text-lg">
             {formatPKR(amount)}
-            {note && <span className={`mt-1 block text-sm font-normal tracking-normal ${strong ? "text-white/85" : "text-gray-600"}`}>{note}</span>}
+            {note && <span className={`mt-1 block text-sm font-normal tracking-normal ${strong ? "text-white" : "text-gray-600"}`}>{note}</span>}
           </dd>
         </div>
       ))}
@@ -42,35 +42,38 @@ type TableProps<T> = {
 export function ReportTable<T>({ title, note, rows, columns, rowKey, empty }: TableProps<T>) {
   const cell = "px-3 py-2.5 first:pl-5 last:pr-5 print:px-1.5 print:py-1.5";
   return (
-    <Panel title={title} note={note}>
-      {rows.length === 0 ? (
-        <p className="border-t border-ink/10 px-5 py-8 text-center text-gray-600">{empty}</p>
-      ) : (
-        <div className="overflow-x-auto border-t border-ink/10">
-          <table className="w-full text-sm print:text-xs">
-            <thead>
-              <tr className="text-gray-600">
-                {columns.map((c) => <th key={c.name} className={`${cell} whitespace-nowrap font-medium ${c.money ? "text-right!" : ""}`}>{c.name}</th>)}
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((row) => (
-                <tr key={rowKey(row)} className="border-t border-ink/10 align-top text-ink">
-                  {columns.map((c) => <td key={c.name} className={`${cell} ${c.money ? "whitespace-nowrap text-right tabular-nums" : ""}`}>{c.value(row)}</td>)}
+    // On paper a short table stays on one page; a long one may run on.
+    <div className={rows.length <= 12 ? "break-inside-avoid" : ""}>
+      <Panel title={title} note={note}>
+        {rows.length === 0 ? (
+          <p className="border-t border-ink/10 px-5 py-8 text-center text-gray-600 print:py-3 print:text-sm">{empty}</p>
+        ) : (
+          <div className="overflow-x-auto border-t border-ink/10">
+            <table className="w-full text-sm print:text-xs">
+              <thead>
+                <tr className="border-b-2 border-brand text-gray-700">
+                  {columns.map((c) => <th key={c.name} className={`${cell} whitespace-nowrap font-medium ${c.money ? "text-right!" : ""}`}>{c.name}</th>)}
                 </tr>
-              ))}
-            </tbody>
-            {columns.some((c) => c.total !== undefined) && (
-              <tfoot>
-                <tr className="border-t-2 border-ink/20 font-semibold text-ink">
-                  {columns.map((c, i) => <td key={c.name} className={`${cell} ${c.money ? "whitespace-nowrap text-right tabular-nums" : ""}`}>{i === 0 ? "Total" : c.total}</td>)}
-                </tr>
-              </tfoot>
-            )}
-          </table>
-        </div>
-      )}
-    </Panel>
+              </thead>
+              <tbody>
+                {rows.map((row) => (
+                  <tr key={rowKey(row)} className="border-t border-ink/10 align-top text-ink">
+                    {columns.map((c) => <td key={c.name} className={`${cell} ${c.money ? "whitespace-nowrap text-right tabular-nums" : ""}`}>{c.value(row)}</td>)}
+                  </tr>
+                ))}
+              </tbody>
+              {columns.some((c) => c.total !== undefined) && (
+                <tfoot>
+                  <tr className="border-t-2 border-ink/20 font-semibold text-ink">
+                    {columns.map((c, i) => <td key={c.name} className={`${cell} ${c.money ? "whitespace-nowrap text-right tabular-nums" : ""}`}>{i === 0 ? "Total" : c.total}</td>)}
+                  </tr>
+                </tfoot>
+              )}
+            </table>
+          </div>
+        )}
+      </Panel>
+    </div>
   );
 }
 

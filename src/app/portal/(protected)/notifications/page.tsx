@@ -52,6 +52,9 @@ export default async function NotificationsPage() {
                   <p className="mt-0.5 text-sm text-gray-600">
                     {i.peopleCount} {i.peopleCount === 1 ? "person" : "people"}, {when(i.createdAt)}
                   </p>
+                  <p className="mt-0.5 text-sm text-gray-600">
+                    Travel date: {i.travelDate ?? "as per package"}. Budget: {i.budget ?? "as per package"}.
+                  </p>
                 </div>
                 <a href={`tel:${i.phone.replace(/[^\d+]/g, "")}`} className="font-semibold text-brand underline-offset-2 hover:underline">{i.phone}</a>
               </li>

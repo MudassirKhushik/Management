@@ -381,7 +381,7 @@ export default function AgencySettingsPage() {
 
           <SectionCard title="Agency Info">
             <p className="text-xs text-gray-600 mb-3">
-              Shown on Invoice/Voucher documents — Address and Branches under the
+              Shown on Invoice/Voucher documents — Address at the bottom, Branches under the
               logo/name, License No. under the reference/date badges.
             </p>
             <div className="grid grid-cols-1 gap-3">
@@ -390,7 +390,7 @@ export default function AgencySettingsPage() {
                 <textarea
                   className={inputClass}
                   rows={2}
-                  placeholder="Shown under the logo on Invoice/Voucher"
+                  placeholder="Shown at the bottom of invoices, vouchers and reports"
                   value={settings.address || ""}
                   onChange={(e) => updateField("address", e.target.value)}
                 />

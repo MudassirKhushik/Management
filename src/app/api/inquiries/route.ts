@@ -32,7 +32,16 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Too many requests right now. Please try again later." }, { status: 429 });
     }
 
-    await prisma.inquiry.create({ data: { agencyId: pkg.agencyId, packageId: pkg.id, phone, peopleCount } });
+    await prisma.inquiry.create({ 
+      data: {
+        agencyId: pkg.agencyId,
+        packageId: pkg.id,
+        phone,
+        peopleCount,
+        travelDate: str(body.travelDate).slice(0, 60) || null,
+        budget: str(body.budget).slice(0, 60) || null,
+      },
+    });
     return NextResponse.json({ success: true }, { status: 201 });
   } catch (error) {
     return routeError(error, "POST /api/inquiries");

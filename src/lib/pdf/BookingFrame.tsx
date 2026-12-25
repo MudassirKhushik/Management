@@ -93,7 +93,6 @@ export function BookingFrame({ booking, agency, variant, verifyQrDataUri, styles
             ) : (
               <Text style={styles.agencyNameFallback}>{agency.name}</Text>
             )}
-            {agency.address && <Text style={styles.branchesText}>{agency.address.replace(/\s*\n\s*/g, ", ")}</Text>}
             {branches.map((b) => <Text key={b} style={styles.branchesText}>{b}</Text>)}
           </View>
           <View style={styles.docTitleBlock}>
@@ -150,6 +149,7 @@ export function BookingFrame({ booking, agency, variant, verifyQrDataUri, styles
           {agency.noShowPolicy && <Text style={styles.policyText}>No-Show Policy: {agency.noShowPolicy}</Text>}
           <View style={styles.signOff}>
             <Text style={styles.signOffText}>Dear {booking.guestName}, thank you for choosing {agency.name}.</Text>
+            {agency.address && <Text style={styles.signOffText}>{agency.address.trim().replace(/\s*\n\s*/g, ", ")}</Text>}
           </View>
         </View>
       </Page>
