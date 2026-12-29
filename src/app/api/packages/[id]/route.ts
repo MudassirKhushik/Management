@@ -1,66 +1,51 @@
-import { prisma } from "@/src/lib/prisma";
 import { NextResponse } from "next/server";
-import { auth } from "../../../../../auth";
+import { auth } from "@/auth";
+import { removeFile } from "@/src/lib/mediaFiles";
+import { readPackage } from "@/src/lib/packageInput";
+import { prisma } from "@/src/lib/prisma";
+import { routeError } from "@/src/lib/validation";
 
-export async function GET(
-  req: Request,
-  { params }: { params: Promise<{ id: string }> }
-) {
+type RouteParams = { params: Promise<{ id: string }> };
+
+async function findOwnPackage(params: RouteParams["params"]) {
   const session = await auth();
-  if (!session?.user?.agencyId) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
-  const { id } = await params;
-
-  const pkg = await prisma.package.findUnique({ where: { id } });
-  if (!pkg || pkg.agencyId !== session.user.agencyId) {
-    return NextResponse.json({ error: "Not found" }, { status: 404 });
-  }
-  return NextResponse.json(pkg);
+  const agencyId = session?.user?.agencyId;
+  if (!agencyId) return { error: NextResponse.json({ error: "Unauthorized" }, { status: 401 }) };
+  const pkg = await prisma.package.findFirst({ where: { id: (await params).id, agencyId } });
+  if (!pkg) return { error: NextResponse.json({ error: "Not found" }, { status: 404 }) };
+  return { pkg };
 }
 
-export async function PUT(
-  req: Request,
-  { params }: { params: Promise<{ id: string }> }
-) {
-  const session = await auth();
-  if (!session?.user?.agencyId) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
-  const { id } = await params;
-
-  const existing = await prisma.package.findUnique({ where: { id } });
-  if (!existing || existing.agencyId !== session.user.agencyId) {
-    return NextResponse.json({ error: "Not found" }, { status: 404 });
-  }
-
-  const body = await req.json();
-  const updated = await prisma.package.update({
-    where: { id },
-    data: {
-      title: body.title,
-      description: body.description,
-      imageUrl: body.imageUrl || null,
-    },
-  });
-  return NextResponse.json(updated);
+export async function GET(_req: Request, { params }: RouteParams) {
+  const { pkg, error } = await findOwnPackage(params);
+  return error ?? NextResponse.json(pkg);
 }
 
-export async function DELETE(
-  req: Request,
-  { params }: { params: Promise<{ id: string }> }
-) {
-  const session = await auth();
-  if (!session?.user?.agencyId) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+export async function PUT(req: Request, { params }: RouteParams) {
+  const { pkg, error } = await findOwnPackage(params);
+  if (error) return error;
+  try {
+    const data = readPackage(await req.json(), pkg.agencyId, pkg.imageUrl);
+    const updated = await prisma.package.update({ where: { id: pkg.id }, data });
+    if (pkg.imageUrl !== updated.imageUrl) await removeFile(pkg.imageUrl, pkg.agencyId);
+    return NextResponse.json(updated);
+  } catch (err) {
+    return routeError(err, "PUT /api/packages/[id]");
   }
-  const { id } = await params;
+}
 
-  const existing = await prisma.package.findUnique({ where: { id } });
-  if (!existing || existing.agencyId !== session.user.agencyId) {
-    return NextResponse.json({ error: "Not found" }, { status: 404 });
+export async function DELETE(_req: Request, { params }: RouteParams) {
+  const { pkg, error } = await findOwnPackage(params);
+  if (error) return error;
+  try {
+    // Inquiries point at the package, so they go with it.
+    await prisma.$transaction([
+      prisma.inquiry.deleteMany({ where: { packageId: pkg.id } }),
+      prisma.package.delete({ where: { id: pkg.id } }),
+    ]);
+    await removeFile(pkg.imageUrl, pkg.agencyId);
+    return NextResponse.json({ success: true });
+  } catch (err) {
+    return routeError(err, "DELETE /api/packages/[id]");
   }
-
-  await prisma.package.delete({ where: { id } });
-  return NextResponse.json({ success: true });
 }

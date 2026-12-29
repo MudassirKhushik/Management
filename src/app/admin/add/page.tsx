@@ -13,6 +13,7 @@ export default function AddAgencyPage() {
   const [primaryColor, setPrimaryColor] = useState("#D2232A");
   const [publicSiteEnabled, setPublicSiteEnabled] = useState(true);
   const [customDomain, setCustomDomain] = useState(""); // Naya State Add Kiya
+  const [dueDate, setDueDate] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -37,6 +38,7 @@ export default function AddAgencyPage() {
         primaryColor, 
         publicSiteEnabled, 
         customDomain: cleanDomain, 
+        subscriptionDueAt: dueDate || null,
         email, 
         password 
       }),
@@ -93,6 +95,21 @@ export default function AddAgencyPage() {
           />
           <p className="text-xs text-gray-400 mt-1">
             Bina http:// ya www ke likhein (e.g., agencyA.com). Khali chorne par default slug chalega.
+          </p>
+        </div>
+
+        <div>
+          <label htmlFor="due" className="block text-sm mb-1">Subscription due date (optional)</label>
+          <input
+            id="due"
+            type="date"
+            className="w-full border rounded px-3 py-2"
+            value={dueDate}
+            onChange={(e) => setDueDate(e.target.value)}
+          />
+          <p className="text-xs text-gray-500 mt-1">
+            After this date the agency sees a warning for 5 days, then its login stops. Leave empty
+            to never lock it for payment.
           </p>
         </div>
 

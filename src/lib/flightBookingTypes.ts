@@ -1,5 +1,7 @@
 // src/lib/flightBookingTypes.ts
 
+import { flightTimeInput } from "@/src/lib/flightTime";
+
 export type FlightRow = {
   id: string;
   vendorId: string;
@@ -49,5 +51,16 @@ export function emptyFlightRow(): FlightRow {
     childSellingPricePerLeg: 0,
     infantBuyingPricePerLeg: 0,
     infantSellingPricePerLeg: 0,
+  };
+}
+
+// A saved flight as the form edits it.
+export function flightRowFrom(saved: any): FlightRow {
+  return {
+    ...emptyFlightRow(),
+    ...Object.fromEntries(Object.entries(saved).filter(([key, value]) => value !== null && key in emptyFlightRow())),
+    departureDateTime: flightTimeInput(saved.departureDateTime),
+    arrivalDateTime: flightTimeInput(saved.arrivalDateTime),
+    passengerNames: saved.passengerNames ? saved.passengerNames.split("\n").filter(Boolean) : [""],
   };
 }

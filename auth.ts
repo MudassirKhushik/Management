@@ -1,10 +1,20 @@
-import NextAuth from "next-auth";
+import NextAuth, { CredentialsSignin } from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 import Google from "next-auth/providers/google";
 import bcrypt from "bcryptjs";
 import { prisma } from "@/src/lib/prisma";
+import { getSubscriptionState } from "@/src/lib/subscription";
 
 const googleConfigured = !!process.env.GOOGLE_CLIENT_ID && !!process.env.GOOGLE_CLIENT_SECRET;
+
+// Only thrown AFTER the password was verified, so it never reveals to a
+// stranger whether an account exists. The login page reads `code`.
+class AccountSuspended extends CredentialsSignin {
+  code = "suspended";
+}
+class PaymentOverdue extends CredentialsSignin {
+  code = "payment_overdue";
+}
 
 export const { handlers, signIn, signOut, auth } = NextAuth({
   session: { strategy: "jwt" },
@@ -32,7 +42,12 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
           if (!valid) return null;
 
           // Suspended agencies cannot sign in. (Super Admin has no agency.)
-          if (!user.isSuperAdmin && (!user.agency || !user.agency.isActive)) return null;
+          if (!user.isSuperAdmin) {
+            if (!user.agency || !user.agency.isActive) throw new AccountSuspended();
+            if (getSubscriptionState(user.agency.subscriptionDueAt).status === "locked") {
+              throw new PaymentOverdue();
+            }
+          }
 
           return {
             id: user.id,
@@ -45,6 +60,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
             agencyLogoUrl: user.agency?.logoUrl || null,
           };
         } catch (error) {
+          if (error instanceof CredentialsSignin) throw error;
           // Log the message only — never credentials, hashes or full form data.
           console.error("[auth] authorize failed:", (error as Error)?.message);
           return null;
@@ -69,6 +85,12 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         });
         if (!existing) return false;
         if (!existing.isSuperAdmin && (!existing.agency || !existing.agency.isActive)) return false;
+        if (
+          !existing.isSuperAdmin &&
+          getSubscriptionState(existing.agency!.subscriptionDueAt).status === "locked"
+        ) {
+          return false;
+        }
         return true;
       }
       return true;

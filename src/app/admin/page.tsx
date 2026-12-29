@@ -2,6 +2,9 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { SubscriptionBadge } from "@/src/components/admin/SubscriptionBadge";
+import { MarkPaidDialog } from "@/src/components/admin/MarkPaidDialog";
+import { DeleteAgencyDialog } from "@/src/components/admin/DeleteAgencyDialog";
 
 const BRAND = "#D2232A";
 
@@ -11,6 +14,8 @@ type Agency = {
   slug: string;
   isActive: boolean;
   publicSiteEnabled: boolean;
+  customDomain: string | null;
+  subscriptionDueAt: string | null;
   users: { email: string }[];
 };
 
@@ -106,6 +111,8 @@ export default function AdminAgenciesPage() {
   const [agencies, setAgencies] = useState<Agency[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
+  const [payFor, setPayFor] = useState<Agency | null>(null);
+  const [toDelete, setToDelete] = useState<Agency | null>(null);
 
   async function loadAgencies() {
     const res = await fetch("/api/admin/agencies");
@@ -118,50 +125,30 @@ export default function AdminAgenciesPage() {
     loadAgencies();
   }, []);
 
-  async function toggleActive(id: string, current: boolean) {
-    await fetch(`/api/admin/agencies/${id}`, {
+  async function save(id: string, change: Partial<Agency>) {
+    const res = await fetch(`/api/admin/agencies/${id}`, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ isActive: !current }),
+      body: JSON.stringify(change),
     });
+    if (!res.ok) alert("Could not save this change. Please try again.");
     loadAgencies();
   }
 
-  async function togglePublicSite(id: string, current: boolean) {
-    await fetch(`/api/admin/agencies/${id}`, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ publicSiteEnabled: !current }),
-    });
-    loadAgencies();
-  }
-
-  async function handleDelete(id: string, name: string) {
-    const confirmed = confirm(
-      `Delete "${name}"? Agencies with existing bookings or inquiries will be deactivated instead of permanently deleted.`
-    );
-    if (!confirmed) return;
-
-    try {
-      const res = await fetch(`/api/admin/agencies/${id}`, { method: "DELETE" });
-      if (!res.ok) throw new Error("Delete failed");
-      const data = await res.json();
-
-      if (data.mode === "deactivated") {
-        alert(`"${name}" has existing data, so it was deactivated instead of deleted.`);
-      }
-
-      loadAgencies();
-    } catch (err) {
-      console.error(err);
-      alert("Could not delete this agency.");
+  function toggleActive(a: Agency) {
+    if (
+      a.isActive &&
+      !confirm(`Lock "${a.name}"? Its login and its public website will stop working until you unlock it.`)
+    ) {
+      return;
     }
+    save(a.id, { isActive: !a.isActive });
   }
 
   const filtered = agencies.filter((a) => {
     if (!search.trim()) return true;
     const q = search.toLowerCase();
-    return a.name.toLowerCase().includes(q) || a.slug.toLowerCase().includes(q);
+    return a.name.toLowerCase().includes(q) || a.slug.toLowerCase().includes(q) || !!a.customDomain?.includes(q);
   });
 
   return (
@@ -180,7 +167,7 @@ export default function AdminAgenciesPage() {
       <div className="mb-4">
         <input
           type="text"
-          placeholder="Search by name or slug..."
+          placeholder="Search by name, slug or domain..."
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           className="w-full max-w-md rounded-lg border border-gray-200 px-3.5 py-2.5 text-sm focus:outline-none"
@@ -198,6 +185,7 @@ export default function AdminAgenciesPage() {
                 <th className="px-4 py-3 font-semibold text-xs uppercase tracking-wide text-gray-500">Slug</th>
                 <th className="px-4 py-3 font-semibold text-xs uppercase tracking-wide text-gray-500">Login Email</th>
                 <th className="px-4 py-3 font-semibold text-xs uppercase tracking-wide text-gray-500">Account</th>
+                <th className="px-4 py-3 font-semibold text-xs uppercase tracking-wide text-gray-500">Subscription</th>
                 <th className="px-4 py-3 font-semibold text-xs uppercase tracking-wide text-gray-500">Public Site</th>
                 <th className="px-4 py-3 font-semibold text-xs uppercase tracking-wide text-gray-500">Actions</th>
               </tr>
@@ -206,7 +194,10 @@ export default function AdminAgenciesPage() {
               {filtered.map((a) => (
                 <tr key={a.id} className="border-b border-gray-50 hover:bg-gray-50/50 transition-colors">
                   <td className="px-4 py-3 font-medium text-[#121212]">{a.name}</td>
-                  <td className="px-4 py-3 text-gray-600">/{a.slug}</td>
+                  <td className="px-4 py-3 text-gray-600">
+                    /{a.slug}
+                    {a.customDomain && <p className="text-xs text-gray-500 mt-0.5">{a.customDomain}</p>}
+                  </td>
                   <td className="px-4 py-3 text-gray-600">{a.users[0]?.email || "—"}</td>
                   <td className="px-4 py-3">
                     <span
@@ -216,8 +207,11 @@ export default function AdminAgenciesPage() {
                           : "bg-red-50 text-red-700 border-red-200"
                       }`}
                     >
-                      {a.isActive ? "Active" : "Inactive"}
+                      {a.isActive ? "Active" : "Locked"}
                     </span>
+                  </td>
+                  <td className="px-4 py-3">
+                    <SubscriptionBadge dueAt={a.subscriptionDueAt} />
                   </td>
                   <td className="px-4 py-3">
                     <span
@@ -232,22 +226,29 @@ export default function AdminAgenciesPage() {
                   </td>
                   <td className="px-4 py-3">
                     <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => setPayFor(a)}
+                        className="whitespace-nowrap rounded-lg border border-gray-200 px-3 py-2 text-xs font-semibold hover:bg-gray-50"
+                      >
+                        Mark paid
+                      </button>
                       <IconButton href={`/admin/${a.id}/edit`} title="Edit">
                         <EditIcon />
                       </IconButton>
                       <IconToggle
                         on={a.isActive}
-                        onClick={() => toggleActive(a.id, a.isActive)}
+                        onClick={() => toggleActive(a)}
                         icon={<PowerIcon />}
-                        title={a.isActive ? "Deactivate Portal" : "Activate Portal"}
+                        title={a.isActive ? "Lock agency" : "Unlock agency"}
                       />
                       <IconToggle
                         on={a.publicSiteEnabled}
-                        onClick={() => togglePublicSite(a.id, a.publicSiteEnabled)}
+                        onClick={() => save(a.id, { publicSiteEnabled: !a.publicSiteEnabled })}
                         icon={<GlobeIcon />}
                         title={a.publicSiteEnabled ? "Disable Site" : "Enable Site"}
                       />
-                      <IconButton onClick={() => handleDelete(a.id, a.name)} title="Delete">
+                      <IconButton onClick={() => setToDelete(a)} title="Delete">
                         <TrashIcon />
                       </IconButton>
                     </div>
@@ -256,7 +257,7 @@ export default function AdminAgenciesPage() {
               ))}
               {filtered.length === 0 && (
                 <tr>
-                  <td colSpan={6} className="px-4 py-10 text-center text-gray-400">
+                  <td colSpan={7} className="px-4 py-10 text-center text-gray-400">
                     {search ? "No matches." : "No agencies yet."}
                   </td>
                 </tr>
@@ -264,6 +265,30 @@ export default function AdminAgenciesPage() {
             </tbody>
           </table>
         </div>
+      )}
+
+      {payFor && (
+        <MarkPaidDialog
+          agency={payFor}
+          onClose={() => setPayFor(null)}
+          onSaved={() => {
+            setPayFor(null);
+            loadAgencies();
+          }}
+        />
+      )}
+      {toDelete && (
+        <DeleteAgencyDialog
+          agency={toDelete}
+          onClose={() => setToDelete(null)}
+          onDeleted={(filesDeleted) => {
+            setToDelete(null);
+            loadAgencies();
+            if (!filesDeleted) {
+              alert("The agency was deleted, but some of its images could not be removed from storage.");
+            }
+          }}
+        />
       )}
     </div>
   );

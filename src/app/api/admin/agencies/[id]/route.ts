@@ -1,7 +1,10 @@
 // src/app/api/admin/agencies/[id]/route.ts
 import { prisma } from "@/src/lib/prisma";
 import { NextResponse } from "next/server";
-import { auth } from "../../../../../../auth";
+import { auth } from "@/auth";
+import { normalizeDomain } from "@/src/lib/customDomain";
+import { deleteAgencyFiles, deleteAgencyRows } from "@/src/lib/deleteAgency";
+import { optDate, routeError } from "@/src/lib/validation";
 
 type RouteParams = {
   params: Promise<{ id: string }>;
@@ -39,19 +42,23 @@ export async function PUT(req: Request, { params }: RouteParams) {
   const { id } = await params;
   const body = await req.json();
 
-  // --- NAYA CHECK: Edit mode me duplicate domain protection ---
-  if (body.customDomain !== undefined) {
-    const cleanDomain = body.customDomain ? body.customDomain.trim().toLowerCase() : null;
-    if (cleanDomain) {
-      const duplicateDomain = await prisma.agency.findFirst({
-        where: {
-          customDomain: cleanDomain,
-          NOT: { id } // Apni id chor kar baki check karo
-        }
-      });
-      if (duplicateDomain) {
-        return NextResponse.json({ error: "This custom domain is already used by another agency." }, { status: 400 });
-      }
+  let customDomain: string | null | undefined;
+  let subscriptionDueAt: Date | null | undefined;
+  try {
+    if (body.customDomain !== undefined) customDomain = normalizeDomain(body.customDomain);
+    if (body.subscriptionDueAt !== undefined) {
+      subscriptionDueAt = optDate(body.subscriptionDueAt, "Subscription due date");
+    }
+  } catch (error) {
+    return routeError(error, "admin/agencies PUT");
+  }
+
+  if (customDomain) {
+    const duplicateDomain = await prisma.agency.findFirst({
+      where: { customDomain, NOT: { id } },
+    });
+    if (duplicateDomain) {
+      return NextResponse.json({ error: "This custom domain is already used by another agency." }, { status: 400 });
     }
   }
 
@@ -64,58 +71,58 @@ export async function PUT(req: Request, { params }: RouteParams) {
       ...(body.logoUrl !== undefined ? { logoUrl: body.logoUrl } : {}),
       ...(typeof body.isActive === "boolean" ? { isActive: body.isActive } : {}),
       ...(typeof body.publicSiteEnabled === "boolean" ? { publicSiteEnabled: body.publicSiteEnabled } : {}),
-      // --- NAYA UPDATE: Custom domain ko data structure me include kiya ---
-      ...(body.customDomain !== undefined ? { customDomain: body.customDomain ? body.customDomain.trim().toLowerCase() : null } : {}),
+      // undefined = field not sent, so Prisma leaves it unchanged
+      customDomain,
+      subscriptionDueAt,
     },
   });
 
   return NextResponse.json(updated);
 }
 
-// DELETE = deactivate (soft delete) if the agency has any real business data...
+// DELETE = remove the agency for good: all database rows and uploaded files.
+// Three guards: it must already be locked, the slug must be typed exactly, and
+// preview deployments refuse unless explicitly allowed.
 export async function DELETE(req: Request, { params }: RouteParams) {
   const session = await requireSuperAdmin();
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  const { id } = await params;
-
-  const [
-    hotelCount,
-    transportCount,
-    flightCount,
-    visaCount,
-    packageBookingCount,
-    inquiryCount,
-  ] = await prisma.$transaction([
-    prisma.hotelBooking.count({ where: { agencyId: id } }),
-    prisma.transportBooking.count({ where: { agencyId: id } }),
-    prisma.flightBooking.count({ where: { agencyId: id } }),
-    prisma.visaBooking.count({ where: { agencyId: id } }),
-    prisma.packageBooking.count({ where: { agencyId: id } }),
-    prisma.inquiry.count({ where: { agencyId: id } }),
-  ]);
-
-  const hasRealData =
-    hotelCount > 0 ||
-    transportCount > 0 ||
-    flightCount > 0 ||
-    visaCount > 0 ||
-    packageBookingCount > 0 ||
-    inquiryCount > 0;
-
-  if (hasRealData) {
-    const agency = await prisma.agency.update({
-      where: { id },
-      data: { isActive: false },
-    });
-    return NextResponse.json({ mode: "deactivated", agency });
+  // A preview may be pointed at live data or live files by mistake.
+  if (process.env.VERCEL_ENV === "preview" && process.env.ALLOW_AGENCY_DELETE !== "true") {
+    return NextResponse.json(
+      { error: "Delete is switched off on preview deployments." },
+      { status: 403 }
+    );
   }
 
-  await prisma.package.deleteMany({ where: { agencyId: id } });
-  await prisma.media.deleteMany({ where: { agencyId: id } });
-  await prisma.bankAccount.deleteMany({ where: { agencyId: id } });
-  await prisma.user.deleteMany({ where: { agencyId: id } });
-  await prisma.agency.delete({ where: { id } });
+  const { id } = await params;
+  const body = await req.json().catch(() => ({}));
 
-  return NextResponse.json({ mode: "deleted" });
+  const agency = await prisma.agency.findUnique({
+    where: { id },
+    select: { slug: true, isActive: true },
+  });
+  if (!agency) return NextResponse.json({ error: "Not found" }, { status: 404 });
+  if (agency.isActive) {
+    return NextResponse.json({ error: "Lock this agency before deleting it." }, { status: 400 });
+  }
+  if (body.confirmSlug !== agency.slug) {
+    return NextResponse.json({ error: "The typed name does not match." }, { status: 400 });
+  }
+
+  try {
+    await deleteAgencyRows(id);
+  } catch (error) {
+    return routeError(error, "admin/agencies DELETE");
+  }
+
+  // Rows go first: if this part fails we only leave unused files behind,
+  // never a working agency whose images have vanished.
+  try {
+    await deleteAgencyFiles(id);
+    return NextResponse.json({ deleted: true, filesDeleted: true });
+  } catch (error) {
+    console.error(`[admin/agencies DELETE] files left behind in ${id}/`, error);
+    return NextResponse.json({ deleted: true, filesDeleted: false });
+  }
 }

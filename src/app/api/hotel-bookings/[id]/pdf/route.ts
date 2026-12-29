@@ -6,23 +6,11 @@ import { auth } from "../../../../../../auth";
 import { renderToBuffer } from "@react-pdf/renderer";
 import { HotelBookingDocument } from "@/src/lib/pdf/HotelBookingDocument";
 import React from "react";
-import QRCode from "qrcode";
+import { voucherQr } from "@/src/lib/voucherQr";
 
 type RouteParams = {
   params: Promise<{ id: string }>;
 };
-
-// Item 4: custom domain wins if the agency has one connected, since each
-// agency can now be on its own domain. Falls back to NEXT_PUBLIC_BASE_URL,
-// then the request's own origin — same order of precedence as before.
-function resolveBaseUrl(reqUrl: string, agency: { customDomain?: string | null }): string {
-  if (agency.customDomain) {
-    const domain = agency.customDomain.replace(/^https?:\/\//, "").replace(/\/$/, "");
-    return `https://${domain}`;
-  }
-  if (process.env.NEXT_PUBLIC_BASE_URL) return process.env.NEXT_PUBLIC_BASE_URL;
-  return new URL(reqUrl).origin;
-}
 
 export async function GET(req: Request, { params }: RouteParams) {
   const session = await auth();
@@ -57,15 +45,7 @@ export async function GET(req: Request, { params }: RouteParams) {
     orderBy: { paidOn: "asc" },
   });
 
-  let verifyQrDataUri: string | null = null;
-  if (variant === "voucher") {
-    try {
-      const verifyUrl = `${resolveBaseUrl(req.url, agency)}/verify/${agency.slug}`;
-      verifyQrDataUri = await QRCode.toDataURL(verifyUrl, { margin: 1, width: 200 });
-    } catch (err) {
-      console.error("Failed to generate verification QR code:", err);
-    }
-  }
+  const verifyQrDataUri = variant === "voucher" ? await voucherQr(req.url, agency, "hotel", id) : null;
 
   try {
     const buffer = await renderToBuffer(

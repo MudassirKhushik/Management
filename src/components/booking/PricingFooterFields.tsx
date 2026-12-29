@@ -17,13 +17,16 @@
 
 "use client";
 
+import { formatAmount } from "@/src/lib/formatMoney";
+import { todayInPakistan } from "@/src/lib/subscription";
+import { announcePayments, onPaymentsChanged } from "@/src/lib/paymentsChanged";
 import { useEffect, useState } from "react";
 import { FooterData, PAYMENT_TYPES } from "@/src/lib/sharedBookingFields";
 import { calculateFooterTotals, sumPayments, calculateRemainingBalance, remainingBalanceTier } from "@/src/lib/pricingCalculations";
 
 const inputClass =
-  "w-full rounded-lg border border-gray-200 px-3.5 py-2.5 text-sm focus:outline-none transition-colors";
-const labelClass = "block text-xs font-semibold uppercase tracking-wide text-gray-500 mb-1.5";
+  "w-full border bg-white text-sm";
+const labelClass = "mb-1.5 block text-sm font-medium text-gray-700";
 
 // Kept exported for backward compatibility with anything else that
 // references it — no longer rendered here, and "Cancelled" is gone
@@ -31,10 +34,10 @@ const labelClass = "block text-xs font-semibold uppercase tracking-wide text-gra
 export const PAYMENT_STATUSES = ["Pending", "Paid", "Partially Paid"];
 
 const TIER_CLASS: Record<string, string> = {
-  paid: "text-emerald-600",
+  paid: "text-emerald-700",
   partial: "text-amber-600",
-  unpaid: "text-red-600",
-  none: "text-[#121212]",
+  unpaid: "text-red-700",
+  none: "text-ink",
 };
 
 type BankAccount = {
@@ -68,11 +71,11 @@ type Props = {
 
 function StatBox({ label, value, accent = false, valueClassName = "" }: { label: string; value: string; accent?: boolean; valueClassName?: string }) {
   return (
-    <div className="rounded-lg bg-gray-50 border border-gray-100 px-3 py-2.5">
-      <p className="text-[10px] font-semibold uppercase tracking-wide text-gray-400 mb-0.5">{label}</p>
+    <div className="rounded-lg border border-ink/10 bg-paper px-3 py-2.5">
+      <p className="text-xs text-gray-600 mb-0.5">{label}</p>
       <p
         className={`text-sm font-bold ${valueClassName}`}
-        style={!valueClassName && accent ? { color: "var(--agency-color)" } : !valueClassName ? { color: "#121212" } : undefined}
+        style={!valueClassName && accent ? { color: "var(--brand)" } : !valueClassName ? { color: "#121212" } : undefined}
       >
         {value}
       </p>
@@ -138,6 +141,7 @@ export default function PricingFooterFields({
       return;
     }
     refetchTotalPaid();
+    return onPaymentsChanged(refetchTotalPaid);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [bookingId, bookingType]);
 
@@ -158,14 +162,14 @@ export default function PricingFooterFields({
           bookingType,
           bookingId,
           amount: amt,
-          paidOn: new Date().toISOString().slice(0, 10),
+          paidOn: todayInPakistan(),
           bankAccountId: isBankPayment ? quickBankAccountId || null : null,
         }),
       });
       if (!res.ok) throw new Error("Server rejected the payment");
       setQuickAmount("");
       setQuickBankAccountId("");
-      refetchTotalPaid(); // updates Total Paid + Remaining here immediately
+      announcePayments();
       setQuickSuccess(true);
     } catch (err) {
       console.error(err);
@@ -183,40 +187,40 @@ export default function PricingFooterFields({
   const tier = remainingBalanceTier(remaining, totals.netTotal);
 
   return (
-    <section className="bg-white rounded-2xl shadow-sm border border-gray-100 p-5">
-      <h2 className="text-xs font-bold uppercase tracking-widest mb-4" style={{ color: "var(--agency-color)" }}>
+    <section className="rounded-xl border border-ink/10 bg-white shadow-xs p-5">
+      <h2 className="text-base font-semibold text-ink mb-4">
         Pricing &amp; Profit
       </h2>
 
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 mb-4">
-        <StatBox label="Gross Buying" value={totals.grossBuying.toFixed(2)} />
-        <StatBox label="Gross Selling" value={totals.grossSelling.toFixed(2)} />
-        <StatBox label="Tax Amount" value={totals.taxAmount.toFixed(2)} />
-        <StatBox label="Net Total" value={totals.netTotal.toFixed(2)} accent />
-        {showProfit && <StatBox label="Profit (Staff Only)" value={totals.profit.toFixed(2)} accent />}
+        <StatBox label="Gross Buying" value={formatAmount(totals.grossBuying)} />
+        <StatBox label="Gross Selling" value={formatAmount(totals.grossSelling)} />
+        <StatBox label="Tax Amount" value={formatAmount(totals.taxAmount)} />
+        <StatBox label="Net Total" value={formatAmount(totals.netTotal)} accent />
+        {showProfit && <StatBox label="Profit (Staff Only)" value={formatAmount(totals.profit)} accent />}
 
         {isAddMode ? (
           // Add mode: staff can type the first payment right here — a real
           // Payment record gets created right after the booking is saved.
-          <div className="rounded-lg bg-gray-50 border border-gray-100 px-3 py-2.5">
-            <label className="text-[10px] font-semibold uppercase tracking-wide text-gray-400 mb-0.5 block">
+          <div className="rounded-lg border border-ink/10 bg-paper px-3 py-2.5">
+            <label className="text-xs text-gray-600 mb-0.5 block">
               Total Paid Amount
             </label>
             <input
               type="number"
               step="0.01"
-              className="w-full bg-transparent text-sm font-bold text-[#121212] focus:outline-none"
+              className="w-full bg-transparent text-sm font-bold text-ink focus:outline-none"
               placeholder="0.00"
               value={initialPaidAmount}
               onChange={(e) => onInitialPaidAmountChange?.(e.target.value)}
             />
           </div>
         ) : (
-          <StatBox label="Total Paid" value={totalPaid.toFixed(2)} valueClassName="text-emerald-600" />
+          <StatBox label="Total Paid" value={formatAmount(totalPaid)} valueClassName="text-emerald-700" />
         )}
         <StatBox
           label="Remaining"
-          value={tier === "paid" ? "Paid in full" : remaining.toFixed(2)}
+          value={tier === "paid" ? "Paid in full" : formatAmount(remaining)}
           valueClassName={TIER_CLASS[tier]}
         />
       </div>
@@ -226,8 +230,8 @@ export default function PricingFooterFields({
           a fast way to update them without scrolling to the Payments
           section further down the page. */}
       {!isAddMode && (
-        <div className="mb-4 rounded-lg border border-gray-100 bg-gray-50/60 p-3">
-          <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-400 mb-2">
+        <div className="mb-4 rounded-lg border border-ink/10 bg-paper p-3">
+          <p className="text-xs text-gray-600 mb-2">
             Record a Payment
           </p>
           <div className={`grid grid-cols-1 ${isBankPayment ? "sm:grid-cols-3" : "sm:grid-cols-2"} gap-2`}>
@@ -258,13 +262,13 @@ export default function PricingFooterFields({
               onClick={handleQuickAdd}
               disabled={quickSaving}
               className="rounded-lg py-2.5 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-50"
-              style={{ backgroundColor: "var(--agency-color)" }}
+              style={{ backgroundColor: "var(--brand)" }}
             >
               {quickSaving ? "Adding..." : "Add Payment"}
             </button>
           </div>
-          {quickError && <p className="text-red-600 text-xs font-medium mt-2">{quickError}</p>}
-          {quickSuccess && <p className="text-emerald-600 text-xs font-medium mt-2">Payment recorded — totals updated above.</p>}
+          {quickError && <p className="text-red-700 text-xs font-medium mt-2">{quickError}</p>}
+          {quickSuccess && <p className="text-emerald-700 text-xs font-medium mt-2">Payment recorded — totals updated above.</p>}
         </div>
       )}
 
@@ -308,12 +312,12 @@ export default function PricingFooterFields({
           payment. Edit mode's bank picker now lives in the "Record a
           Payment" quick-add block above, so nothing duplicate here. */}
       {isBankPayment && isAddMode && (
-        <div className="mb-3 rounded-lg border border-gray-100 bg-gray-50/60 p-3">
-          <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-400 mb-2">
+        <div className="mb-3 rounded-lg border border-ink/10 bg-paper p-3">
+          <p className="text-xs text-gray-600 mb-2">
             Which account received this payment?
           </p>
           {bankAccounts.length === 0 ? (
-            <p className="text-xs text-gray-400">No bank accounts added yet — add one in Settings.</p>
+            <p className="text-xs text-gray-600">No bank accounts added yet — add one in Settings.</p>
           ) : (
             <select
               className={inputClass}

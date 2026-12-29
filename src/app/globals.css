@@ -7,8 +7,19 @@
   --color-tct-red: #D2232A;
   --color-tct-cream: #EDEAE3;
   --color-tct-gray: #7C7C7C;
+  --color-ink: #0E0E0E;
+  --color-paper: #F6F6F6;
   --font-display: "Big Shoulders Display", sans-serif;
   --font-sans: "Inter", sans-serif;
+}
+
+/* Set per agency by src/lib/brandColors.ts; these are only the fallbacks. */
+:root {
+  --brand: #D2232A;
+}
+
+@theme inline {
+  --color-brand: var(--brand);
 }
 
 body {
@@ -53,6 +64,15 @@ body {
 
   th {
     text-align: left;
-    background-color: #FAF9F6;
+    background-color: var(--color-paper);
   }
+}
+/* Reports are printed straight from the browser: only the page itself, in colour. */
+@media print {
+  @page { size: A4; margin: 12mm 12mm 14mm; @bottom-right { content: "Page " counter(page) " of " counter(pages); font: 8pt sans-serif; color: #555; } }
+  body { background: white; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  tr, dl > div { break-inside: avoid; }
+  tfoot { display: table-row-group; } /* totals once at the end, not on every page */
+  th, td { padding-block: 0.3rem !important; }
+  h2 { break-after: avoid; }
 }

@@ -6,16 +6,7 @@ import { auth } from "../../../../../../auth";
 import { renderToBuffer } from "@react-pdf/renderer";
 import { TransportBookingDocument } from "@/src/lib/pdf/TransportBookingDocument";
 import React from "react";
-import QRCode from "qrcode";
-
-function resolveBaseUrl(reqUrl: string, agency: { customDomain?: string | null }): string {
-  if (agency.customDomain) {
-    const domain = agency.customDomain.replace(/^https?:\/\//, "").replace(/\/$/, "");
-    return `https://${domain}`;
-  }
-  if (process.env.NEXT_PUBLIC_BASE_URL) return process.env.NEXT_PUBLIC_BASE_URL;
-  return new URL(reqUrl).origin;
-}
+import { voucherQr } from "@/src/lib/voucherQr";
 
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const session = await auth();
@@ -43,15 +34,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
     orderBy: { paidOn: "asc" },
   });
 
-  let verifyQrDataUri: string | null = null;
-  if (variant === "voucher") {
-    try {
-      const verifyUrl = `${resolveBaseUrl(req.url, agency)}/verify/${agency.slug}`;
-      verifyQrDataUri = await QRCode.toDataURL(verifyUrl, { margin: 1, width: 200 });
-    } catch (err) {
-      console.error("Failed to generate verification QR code:", err);
-    }
-  }
+  const verifyQrDataUri = variant === "voucher" ? await voucherQr(req.url, agency, "transport", id) : null;
 
   try {
     const buffer = await renderToBuffer(

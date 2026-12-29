@@ -11,6 +11,7 @@ export function RailNavLink({
   children,
   indent = false,
   hideInRail = false,
+  badge = 0,
 }: {
   href: string;
   icon?: React.ReactNode;
@@ -20,12 +21,14 @@ export function RailNavLink({
   // "+ Add" button, so nothing becomes unreachable, and eight distinct
   // icons read far better at 64px than sixteen near-identical ones.
   hideInRail?: boolean;
+  badge?: number;
 }) {
   const { collapsed } = useSidebar();
   const pathname = usePathname();
 
   // "/portal" must be exact, or it would light up on every single page.
-  const active = href === "/portal" ? pathname === "/portal" : pathname.startsWith(href);
+  const area = href.replace(/\/manage$/, "");
+  const active = href === "/portal" ? pathname === "/portal" : pathname === area || pathname.startsWith(`${area}/`);
 
   if (collapsed && hideInRail) return null;
 
@@ -35,17 +38,21 @@ export function RailNavLink({
       title={collapsed ? String(children) : undefined}
       aria-current={active ? "page" : undefined}
       className={`relative flex items-center rounded-lg text-sm transition-colors ${
-        collapsed ? "justify-center h-11 w-11 mx-auto" : `gap-3 px-4 py-2.5 ${indent ? "pl-6" : ""}`
-      } ${active ? "bg-white/10 text-white font-semibold" : "text-[#c9c9c9] hover:bg-white/5 hover:text-white"}`}
+        collapsed ? "justify-center h-11 w-11 shrink-0 mx-auto" : `gap-3 px-4 py-2.5 ${indent ? "pl-6" : ""}`
+      } ${active ? "bg-brand text-white font-semibold" : "text-white/85 hover:bg-white/10 hover:text-white"}`}
     >
-      {active && (
-        <span
-          className="absolute left-0 top-1/2 -translate-y-1/2 h-5 w-[3px] rounded-r"
-          style={{ backgroundColor: "var(--agency-color)" }}
-        />
-      )}
       {icon && <span className="shrink-0">{icon}</span>}
       {!collapsed && <span className="truncate">{children}</span>}
+      {badge > 0 && (
+        <span
+          aria-label={`${badge} new`}
+          className={`flex h-5 min-w-5 items-center justify-center rounded-full bg-white px-1.5 text-xs font-semibold text-ink ${
+            collapsed ? "absolute -right-0.5 -top-0.5" : "ml-auto"
+          }`}
+        >
+          {badge > 99 ? "99+" : badge}
+        </span>
+      )}
     </Link>
   );
 }
@@ -56,7 +63,7 @@ export function SidebarSectionLabel({ children }: { children: React.ReactNode })
   // still read as groups.
   if (collapsed) return <div className="mx-auto my-2 h-px w-6 bg-white/10" />;
   return (
-    <p className="text-[10px] font-semibold uppercase tracking-[0.2em] px-4 pt-6 pb-2 text-[#8a8a8a]">
+    <p className="text-[10px] font-semibold uppercase tracking-[0.2em] px-4 pt-5 pb-1.5 text-white/70">
       {children}
     </p>
   );
@@ -72,11 +79,15 @@ export function SidebarBrand({ logoUrl, name }: { logoUrl: string | null; name: 
     >
       {logoUrl ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={logoUrl} alt={name} className={collapsed ? "h-7 w-7 object-contain" : "h-9 w-auto"} />
+        <img
+          src={logoUrl}
+          alt={name}
+          // White plate: logos with black text would vanish on a dark sidebar.
+          className={`rounded bg-white object-contain ${collapsed ? "size-10 p-1" : "h-16 w-auto max-w-full px-2 py-1.5"}`}
+        />
       ) : collapsed ? (
         <span
-          className="flex h-9 w-9 items-center justify-center rounded-lg font-black text-sm text-white"
-          style={{ backgroundColor: "var(--agency-color)" }}
+          className="flex h-9 w-9 items-center justify-center rounded-lg bg-white font-black text-sm text-brand"
         >
           {(name || "P").charAt(0).toUpperCase()}
         </span>
@@ -92,7 +103,7 @@ export function SidebarLogoutButton() {
   return (
     <button
       title={collapsed ? "Log out" : undefined}
-      className={`text-sm font-semibold text-[#D2232A] hover:text-white transition ${
+      className={`text-sm font-semibold text-white/80 hover:text-white transition ${
         collapsed ? "flex h-10 w-10 items-center justify-center rounded-lg mx-auto hover:bg-white/5" : "w-full text-left"
       }`}
     >

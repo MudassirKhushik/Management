@@ -3,6 +3,8 @@ import { prisma } from "@/src/lib/prisma";
 import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import bcrypt from "bcryptjs";
+import { normalizeDomain } from "@/src/lib/customDomain";
+import { optDate, routeError } from "@/src/lib/validation";
 
 async function requireSuperAdmin() {
   const session = await auth();
@@ -41,7 +43,14 @@ export async function POST(req: Request) {
   }
 
   // --- NAYA CHECK: Domain Uniqueness Validation ---
-  const customDomain = body.customDomain ? body.customDomain.trim().toLowerCase() : null;
+  let customDomain: string | null;
+  let subscriptionDueAt: Date | null;
+  try {
+    customDomain = normalizeDomain(body.customDomain);
+    subscriptionDueAt = optDate(body.subscriptionDueAt, "Subscription due date");
+  } catch (error) {
+    return routeError(error, "admin/agencies POST");
+  }
   if (customDomain) {
     const existingDomain = await prisma.agency.findFirst({
       where: { customDomain }
@@ -63,7 +72,8 @@ export async function POST(req: Request) {
         slug,
         name: body.name,
         city: body.city || null,
-        customDomain, // <-- Database table field me data append kiya
+        customDomain,
+        subscriptionDueAt,
         primaryColor: body.primaryColor || undefined,
         publicSiteEnabled: typeof body.publicSiteEnabled === "boolean" ? body.publicSiteEnabled : true,
         users: {
@@ -74,7 +84,7 @@ export async function POST(req: Request) {
           },
         },
       },
-      include: { users: true },
+      include: { users: { select: { email: true } } }, // never send passwordHash to the browser
     });
 
     return NextResponse.json(agency);

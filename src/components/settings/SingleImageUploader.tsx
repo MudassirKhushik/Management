@@ -1,81 +1,86 @@
-// src/components/settings/SingleImageUploader.tsx
-//
-// Shared by Logo, About, and Package images. Logo/About are stored directly
-// on the Agency row (logoUrl / aboutImageUrl); Package images are stored on
-// the caller's own Package record — this component just gets the caller a
-// URL either way, via the same upload endpoint.
-
 "use client";
 
 import { useRef, useState } from "react";
+import { primaryButton, secondaryButton } from "@/src/components/portal/ui";
+import { sendJson } from "@/src/lib/sendJson";
+import { uploadImage } from "@/src/lib/uploadImage";
 
-export default function SingleImageUploader({
-  section,
-  currentUrl,
-  onChange,
-  label,
-}: {
+type Props = {
   section: "logo" | "about" | "package";
   currentUrl: string | null;
-  onChange: (url: string) => void;
+  onChange: (url: string | null) => void;
   label: string;
-}) {
-  const fileInputRef = useRef<HTMLInputElement>(null);
-  const [uploading, setUploading] = useState(false);
+};
+
+// One image. Choosing another one replaces it: the old file is deleted from storage.
+export default function SingleImageUploader({ section, currentUrl, onChange, label }: Props) {
+  const fileInput = useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = useState<"upload" | "remove" | null>(null);
   const [error, setError] = useState("");
 
-  async function handleFileSelected(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    e.target.value = "";
-    if (!file) return;
+  // Logo and about are cleaned up by the server. A package image belongs to its
+  // package, so one that was uploaded but not saved yet is removed here.
+  const removeOld = () => sendJson("/api/media/upload", "DELETE", { section, url: currentUrl });
 
+  async function run(kind: "upload" | "remove", action: () => Promise<void>) {
+    setBusy(kind);
     setError("");
-    if (file.size > 1024 * 1024) {
-      setError("Image must be 1MB or smaller.");
-      return;
-    }
-
-    setUploading(true);
     try {
-      const formData = new FormData();
-      formData.append("file", file);
-      formData.append("section", section);
-      const res = await fetch("/api/media/upload", { method: "POST", body: formData });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || "Upload failed");
-      onChange(data.url);
-    } catch (err: any) {
-      console.error(err);
-      setError(err.message || "Could not upload image.");
+      await action();
+    } catch (err) {
+      setError((err as Error).message);
     } finally {
-      setUploading(false);
+      setBusy(null);
     }
   }
 
+  function choose(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = ""; // so the same file can be chosen again
+    if (!file) return;
+    run("upload", async () => {
+      const { url } = await uploadImage(file, section);
+      if (section === "package" && currentUrl) await removeOld().catch(() => {});
+      onChange(url);
+    });
+  }
+
+  function remove() {
+    if (!confirm(`Remove the ${label.toLowerCase()} image?`)) return;
+    run("remove", async () => {
+      await removeOld();
+      onChange(null);
+    });
+  }
+
   return (
-    <div className="flex items-center gap-4">
-      <div className="w-24 h-24 rounded-lg overflow-hidden border border-gray-100 bg-gray-50 flex items-center justify-center shrink-0">
+    <div className="flex flex-wrap items-center gap-4">
+      <div className="flex h-28 w-40 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-ink/10 bg-paper p-2">
         {currentUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={currentUrl} alt={label} className="w-full h-full object-cover" />
+          <img src={currentUrl} alt={label} className="max-h-full max-w-full object-contain" />
         ) : (
-          <span className="text-xs text-gray-300">No image</span>
+          <span className="text-sm text-gray-600">No image</span>
         )}
       </div>
       <div>
-        <button
-          type="button"
-          onClick={() => fileInputRef.current?.click()}
-          disabled={uploading}
-          className="rounded-lg px-4 py-2 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-50"
-          style={{ backgroundColor: "var(--agency-color)" }}
-        >
-          {uploading ? "Uploading..." : currentUrl ? "Replace Image" : "Upload Image"}
-        </button>
-        <p className="text-xs text-gray-400 mt-1.5">Max 1MB</p>
-        {error && <p className="text-xs text-red-600 mt-1">{error}</p>}
+        <div className="flex flex-wrap gap-2">
+          <button type="button" onClick={() => fileInput.current?.click()} disabled={busy !== null} className={primaryButton}>
+            {busy === "upload" ? "Uploading..." : currentUrl ? "Change image" : "Upload image"}
+          </button>
+          {currentUrl && (
+            <button type="button" onClick={remove} disabled={busy !== null} className={secondaryButton}>
+              {busy === "remove" ? "Removing..." : "Remove"}
+            </button>
+          )}
+        </div>
+        <p className="mt-2 text-xs text-gray-600">
+          {section === "logo" ? "JPG or PNG" : "JPG, PNG or WebP"}, up to 1MB.
+          {currentUrl && " Changing it deletes the old image."}
+        </p>
+        {error && <p role="alert" className="mt-1 text-sm font-medium text-red-700">{error}</p>}
       </div>
-      <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={handleFileSelected} />
+      <input ref={fileInput} type="file" accept="image/jpeg,image/png,image/webp" aria-label={`${label} image`} className="hidden" onChange={choose} />
     </div>
   );
 }

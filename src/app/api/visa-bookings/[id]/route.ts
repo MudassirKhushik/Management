@@ -70,7 +70,7 @@ export async function PUT(request: Request, { params }: RouteParams) {
             nationality: body.nationality,
             mobileNo: body.mobileNo || "",
             referenceNo: body.referenceNo || null,
-            currency: body.currency || "PKR",
+            currency: "PKR", // only hotel bookings can be in another currency
             discount: num(body.discount, "Discount"),
             vatPercent: num(body.vatPercent, "VAT %", { max: 100 }),
             paymentType: body.paymentType || null,

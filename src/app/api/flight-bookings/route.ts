@@ -8,36 +8,6 @@ import { flightRows } from "@/src/lib/sectionBuilders";
 import { assertVendorsOwned } from "@/src/lib/tenantChecks";
 import { num, routeError } from "@/src/lib/validation";
 
-export async function GET() {
-  try {
-    const session = await auth();
-    if (!session || !session.user?.agencyId) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
-
-    const bookings = await prisma.flightBooking.findMany({
-      where: { agencyId: session.user.agencyId },
-      include: { segments: { include: { vendor: true } } },
-      orderBy: { createdAt: "desc" },
-    });
-
-    const grouped = await prisma.payment.groupBy({
-      by: ["bookingId"],
-      where: {
-        bookingType: "flight",
-        agencyId: session.user.agencyId,
-        bookingId: { in: bookings.map((b) => b.id) },
-      },
-      _sum: { amount: true },
-    });
-    const paidMap = new Map(grouped.map((g) => [g.bookingId, g._sum.amount || 0]));
-
-    return NextResponse.json(bookings.map((b) => ({ ...b, totalPaid: paidMap.get(b.id) || 0 })));
-  } catch (error) {
-    return routeError(error, "GET /api/flight-bookings");
-  }
-}
-
 export async function POST(request: Request) {
   try {
     const session = await auth();
@@ -61,7 +31,7 @@ export async function POST(request: Request) {
         nationality: body.nationality,
         mobileNo: body.mobileNo || "",
         referenceNo: body.referenceNo || null,
-        currency: body.currency || "PKR",
+        currency: "PKR", // only hotel bookings can be in another currency
         discount: num(body.discount, "Discount"),
         vatPercent: num(body.vatPercent, "VAT %", { max: 100 }),
         paymentType: body.paymentType || null,

@@ -1,31 +1,21 @@
 import { NextResponse } from "next/server";
+import { Prisma } from "@prisma/client";
+import { auth } from "@/auth";
 import { prisma } from "@/src/lib/prisma";
-import { auth } from "../../../../auth";
-import { getVendorTotalOwed, sumVendorPayments, vendorBalanceTier } from "@/src/lib/vendorHelpers";
 import { getNextSequenceNumber } from "@/src/lib/sequenceHelpers";
+import { BadRequestError, routeError, str } from "@/src/lib/validation";
 
+// The vendor picker on the booking forms.
 export async function GET() {
   const session = await auth();
   if (!session?.user?.agencyId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  const agencyId = session.user.agencyId;
 
-  const vendors = await prisma.vendor.findMany({ where: { agencyId }, orderBy: { name: "asc" } });
-
-  const withBalances = await Promise.all(
-    vendors.map(async (v) => {
-      const { totalBuying } = await getVendorTotalOwed(agencyId, v.id);
-      const totalPaid = await sumVendorPayments(v.id);
-      return {
-        ...v,
-        totalOwed: totalBuying,
-        totalPaid,
-        remaining: totalBuying - totalPaid,
-        tier: vendorBalanceTier(totalBuying, totalPaid),
-      };
-    })
-  );
-
-  return NextResponse.json(withBalances);
+  const vendors = await prisma.vendor.findMany({
+    where: { agencyId: session.user.agencyId },
+    select: { id: true, name: true, isActive: true },
+    orderBy: { name: "asc" },
+  });
+  return NextResponse.json(vendors);
 }
 
 export async function POST(request: Request) {
@@ -33,29 +23,28 @@ export async function POST(request: Request) {
   if (!session?.user?.agencyId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const agencyId = session.user.agencyId;
 
-  const body = await request.json();
-  if (!body.name?.trim()) return NextResponse.json({ error: "Vendor name is required" }, { status: 400 });
-
   try {
-    const vendorCode = await getNextSequenceNumber(agencyId, "vendor");
+    const body = await request.json();
+    const name = str(body.name);
+    if (!name) throw new BadRequestError("Vendor name is required.");
+
     const vendor = await prisma.vendor.create({
       data: {
         agencyId,
-        vendorCode,
-        name: body.name.trim(),
-        phone: body.phone || null,
-        email: body.email || null,
-        country: body.country || null,
-        address: body.address || null,
-        isActive: body.isActive !== undefined ? !!body.isActive : true,
+        vendorCode: await getNextSequenceNumber(agencyId, "vendor"),
+        name,
+        phone: str(body.phone) || null,
+        email: str(body.email) || null,
+        country: str(body.country) || null,
+        address: str(body.address) || null,
+        isActive: body.isActive !== false,
       },
     });
     return NextResponse.json(vendor, { status: 201 });
-  } catch (err: any) {
-    if (err.code === "P2002") {
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
       return NextResponse.json({ error: "A vendor with this name already exists." }, { status: 409 });
     }
-    console.error("Failed to create vendor:", err);
-    return NextResponse.json({ error: "Failed to create vendor" }, { status: 500 });
+    return routeError(error, "POST /api/vendors");
   }
 }

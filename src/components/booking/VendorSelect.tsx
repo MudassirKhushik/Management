@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 
 type Vendor = { id: string; name: string; isActive: boolean };
 
-const inputClass = "w-full rounded-lg border border-gray-200 px-3.5 py-2.5 text-sm focus:outline-none transition-colors";
+const inputClass = "w-full border bg-white text-sm";
 
 export default function VendorSelect({ value, onChange }: { value: string; onChange: (vendorId: string) => void }) {
   const [vendors, setVendors] = useState<Vendor[]>([]);
@@ -51,10 +51,10 @@ export default function VendorSelect({ value, onChange }: { value: string; onCha
         <input type="text" className={inputClass} placeholder="New vendor name" value={newName}
           onChange={(e) => setNewName(e.target.value)} autoFocus />
         <button type="button" className="rounded-lg px-3 text-sm font-semibold text-white whitespace-nowrap"
-          style={{ backgroundColor: "var(--agency-color)" }} onClick={handleAddVendor} disabled={saving}>
+          style={{ backgroundColor: "var(--brand)" }} onClick={handleAddVendor} disabled={saving}>
           {saving ? "..." : "Save"}
         </button>
-        <button type="button" className="rounded-lg px-3 text-sm font-semibold border border-gray-200" onClick={() => setAdding(false)}>
+        <button type="button" className="rounded-lg px-3 text-sm font-semibold border border-ink/15" onClick={() => setAdding(false)}>
           Cancel
         </button>
       </div>

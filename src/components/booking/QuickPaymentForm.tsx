@@ -7,11 +7,12 @@
 
 "use client";
 
+import { todayInPakistan } from "@/src/lib/subscription";
 import { useEffect, useState } from "react";
 
 const inputClass =
-  "w-full rounded-lg border border-gray-200 px-3.5 py-2.5 text-sm focus:outline-none transition-colors";
-const labelClass = "block text-xs font-semibold uppercase tracking-wide text-gray-500 mb-1.5";
+  "w-full border bg-white text-sm";
+const labelClass = "mb-1.5 block text-sm font-medium text-gray-700";
 
 type BankAccount = {
   id: string;
@@ -31,14 +32,16 @@ export default function QuickPaymentForm({
   onSubmit,
   saving = false,
   compact = false,
+  currency,
 }: {
   onSubmit: (payload: QuickPaymentPayload) => Promise<void> | void;
   saving?: boolean;
   compact?: boolean;
+  currency?: string;
 }) {
   const [bankAccounts, setBankAccounts] = useState<BankAccount[]>([]);
   const [amount, setAmount] = useState("");
-  const [paidOn, setPaidOn] = useState(() => new Date().toISOString().slice(0, 10));
+  const [paidOn, setPaidOn] = useState(() => todayInPakistan());
   const [method, setMethod] = useState<"Cash" | "Bank Transfer">("Cash");
   const [bankAccountId, setBankAccountId] = useState("");
   const [note, setNote] = useState("");
@@ -76,7 +79,7 @@ export default function QuickPaymentForm({
   return (
     <form onSubmit={handleSubmit} className={`grid grid-cols-1 ${compact ? "sm:grid-cols-5" : "sm:grid-cols-4"} gap-3 items-end`}>
       <div>
-        <label className={labelClass}>Amount</label>
+        <label className={labelClass}>Amount{currency ? ` (${currency})` : ""}</label>
         <input type="number" step="0.01" className={inputClass} value={amount} onChange={(e) => setAmount(e.target.value)} />
       </div>
       <div>
@@ -106,7 +109,7 @@ export default function QuickPaymentForm({
             ))}
           </select>
           {bankAccounts.length === 0 && (
-            <p className="text-[11px] text-gray-400 mt-1">Add a bank account in Settings first.</p>
+            <p className="text-xs text-gray-600 mt-1">Add a bank account in Settings first.</p>
           )}
         </div>
       )}
@@ -115,7 +118,7 @@ export default function QuickPaymentForm({
           type="submit"
           disabled={saving}
           className="w-full rounded-lg py-2.5 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-50"
-          style={{ backgroundColor: "var(--agency-color)" }}
+          style={{ backgroundColor: "var(--brand)" }}
         >
           {saving ? "Adding..." : "Add Payment"}
         </button>
@@ -126,7 +129,7 @@ export default function QuickPaymentForm({
           <input type="text" className={inputClass} value={note} onChange={(e) => setNote(e.target.value)} />
         </div>
       )}
-      {error && <p className="sm:col-span-5 text-red-600 text-sm font-medium">{error}</p>}
+      {error && <p className="sm:col-span-5 text-red-700 text-sm font-medium">{error}</p>}
     </form>
   );
 }

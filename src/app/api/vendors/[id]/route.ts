@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/src/lib/prisma";
 import { auth } from "../../../../../auth";
-import { getVendorTotalOwed, getVendorLedger, sumVendorPayments, vendorBalanceTier } from "@/src/lib/vendorHelpers";
 
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const session = await auth();
@@ -12,18 +11,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   const vendor = await prisma.vendor.findUnique({ where: { id } });
   if (!vendor || vendor.agencyId !== agencyId) return NextResponse.json({ error: "Not found" }, { status: 404 });
 
-  const { totalBuying } = await getVendorTotalOwed(agencyId, id);
-  const totalPaid = await sumVendorPayments(id);
-  const ledger = await getVendorLedger(agencyId, id);
-
-  return NextResponse.json({
-    ...vendor,
-    totalOwed: totalBuying,
-    totalPaid,
-    remaining: totalBuying - totalPaid,
-    tier: vendorBalanceTier(totalBuying, totalPaid),
-    ledger: ledger.entries,
-  });
+  return NextResponse.json(vendor);
 }
 
 export async function PUT(request: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -66,8 +54,20 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ i
   const existing = await prisma.vendor.findUnique({ where: { id } });
   if (!existing || existing.agencyId !== session.user.agencyId) return NextResponse.json({ error: "Not found" }, { status: 404 });
 
-  const { lines } = await getVendorTotalOwed(session.user.agencyId, id);
-  if (lines.length > 0) {
+  // A vendor with any history is only hidden, so its ledger stays complete.
+  const used = await prisma.vendor.count({
+    where: {
+      id,
+      OR: [
+        { vendorPayments: { some: {} } },
+        { hotelEntries: { some: {} } },
+        { transportSegments: { some: {} } },
+        { flightSegments: { some: {} } },
+        { visaEntries: { some: {} } },
+      ],
+    },
+  });
+  if (used > 0) {
     await prisma.vendor.update({ where: { id }, data: { isActive: false } });
     return NextResponse.json({ deactivated: true });
   }

@@ -3,7 +3,7 @@
 import { NextResponse } from "next/server";
 import { auth } from "../../../../../auth";
 import { prisma } from "@/src/lib/prisma";
-import { getSupabaseAdmin, MEDIA_BUCKET } from "@/src/lib/supabaseStorage";
+import { removeFile } from "@/src/lib/mediaFiles";
 
 type RouteParams = { params: Promise<{ id: string }> };
 
@@ -19,22 +19,7 @@ export async function DELETE(request: Request, { params }: RouteParams) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
 
-  // Best-effort delete of the underlying Storage object, extracted from the
-  // public URL. If this fails we still remove the DB row — an orphaned file
-  // is a minor cleanup issue, not a correctness one, and shouldn't block
-  // the user from removing the image from their site.
-  try {
-    const supabaseAdmin = getSupabaseAdmin();
-    const marker = `/object/public/${MEDIA_BUCKET}/`;
-    const idx = existing.url.indexOf(marker);
-    if (idx !== -1) {
-      const path = existing.url.slice(idx + marker.length);
-      await supabaseAdmin.storage.from(MEDIA_BUCKET).remove([path]);
-    }
-  } catch (err) {
-    console.error("Could not remove storage object (continuing):", err);
-  }
-
   await prisma.media.delete({ where: { id } });
+  await removeFile(existing.url, session.user.agencyId);
   return NextResponse.json({ success: true });
 }

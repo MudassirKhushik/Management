@@ -6,7 +6,7 @@ import { prisma } from "@/src/lib/prisma";
 import { recomputeBookingPaymentStatus } from "@/src/lib/paymentHelpers";
 import { hotelRows } from "@/src/lib/sectionBuilders";
 import { assertVendorsOwned } from "@/src/lib/tenantChecks";
-import { BadRequestError, num, routeError } from "@/src/lib/validation";
+import { BadRequestError, num, routeError, str } from "@/src/lib/validation";
 
 // GET single booking
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -49,7 +49,8 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
 
     const body = await request.json();
 
-    const exchangeRate = num(body.exchangeRate, "Exchange rate");
+    const currency = str(body.currency) || "PKR";
+    const exchangeRate = currency === "PKR" ? 1 : num(body.exchangeRate, "Exchange rate");
     if (exchangeRate <= 0) throw new BadRequestError("Exchange rate is required");
 
     // Validate EVERYTHING before touching the database.
@@ -69,7 +70,7 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
             nationality: body.nationality,
             mobileNo: body.mobileNo || "",
             referenceNo: body.referenceNo || null,
-            currency: body.currency || "PKR",
+            currency,
             discount: num(body.discount, "Discount"),
             vatPercent: num(body.vatPercent, "VAT %", { max: 100 }),
             paymentType: body.paymentType || null,
