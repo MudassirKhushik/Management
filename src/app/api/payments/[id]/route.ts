@@ -8,6 +8,7 @@ import {
   getBookingNetTotal,
   updateBookingPaymentStatus,
 } from "@/src/lib/paymentHelpers";
+import { num, routeError } from "@/src/lib/validation";
 import { sumPayments, computeAutoPaymentStatus } from "@/src/lib/pricingCalculations";
 
 async function reflipStatus(bookingType: BookingType, bookingId: string) {
@@ -47,8 +48,8 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
     // Validate before writing — a bad amount/date must never reach the ledger.
     let amount = existing.amount;
     if (body.amount !== undefined) {
-      amount = Number(body.amount);
-      if (!Number.isFinite(amount) || amount <= 0) {
+      amount = num(body.amount, "Amount");
+      if (amount <= 0) {
         return NextResponse.json({ error: "amount must be greater than 0" }, { status: 400 });
       }
     }
@@ -75,8 +76,7 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
 
     return NextResponse.json(updated);
   } catch (error) {
-    console.error("Failed to update payment:", error);
-    return NextResponse.json({ error: "Failed to update payment" }, { status: 500 });
+    return routeError(error, "PUT /api/payments/[id]");
   }
 }
 
