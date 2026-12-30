@@ -174,7 +174,7 @@ export default function ViewVisaBookingPage() {
                 {e.applicantName} — {e.visaCategory}
               </p>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs text-gray-600">
-                <span>Vendor: {e.vendor?.name || "—"}</span>
+                <span>Vendor: {e.vendor?.name || "Direct"}</span>
                 <span>Passport: {e.passportNumber}</span>
                 <span>Company: {e.companyName || "—"}</span>
                 <span>Processing: {e.processingType || "—"}</span>

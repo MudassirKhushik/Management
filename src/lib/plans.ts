@@ -21,7 +21,6 @@ export const FEATURES = {
   monthlyReport: { name: "Monthly report", plan: "pro" },
   reports: { name: "Sales, profit and outstanding reports", plan: "advanced" },
   groups: { name: "Umrah groups", plan: "advanced" },
-  agents: { name: "Agents and commission", plan: "advanced" },
 } as const satisfies Record<string, { name: string; plan: Plan }>;
 
 export type Feature = keyof typeof FEATURES;

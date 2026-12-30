@@ -3,6 +3,7 @@
 
 "use client";
 
+import { useAgencyTheme } from "@/src/hooks/useAgencyTheme";
 import { todayInPakistan } from "@/src/lib/subscription";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -42,10 +43,11 @@ type Props = {
 
 export function PackageBookingForm({ mode = "booking", saved, editing = false }: Props) {
   const router = useRouter();
+  const { agencyName } = useAgencyTheme();
   const isQuote = mode === "quotation";
   const data = saved?.data;
   const [trip, setTrip] = useState(saved ? { title: saved.title, people: String(saved.people), validUntil: editing ? saved.validUntil : "" } : TRIP);
-  const [header, setHeader] = useState<GlobalHeaderData>({ ...emptyGlobalHeader, currency: "PKR", guestName: saved?.clientName ?? "", mobileNo: saved?.mobileNo ?? "" });
+  const [header, setHeader] = useState<GlobalHeaderData>({ ...emptyGlobalHeader, agentName: agencyName, currency: "PKR", guestName: saved?.clientName ?? "", mobileNo: saved?.mobileNo ?? "" });
   const [footer, setFooter] = useState<FooterData>({ ...emptyFooterData, discount: data?.discount ?? 0, vatPercent: data?.vatPercent ?? 0, note: data?.note ?? "" });
   const [exchangeRate, setExchangeRate] = useState(data ? String(data.exchangeRate) : "");
   const [showBreakdown, setShowBreakdown] = useState(false);

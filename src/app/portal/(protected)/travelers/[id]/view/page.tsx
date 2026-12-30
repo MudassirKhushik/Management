@@ -195,7 +195,7 @@ export default function ViewPackageBookingPage() {
                   Hotel {i + 1} — {h.hotelName}, {h.city}
                 </p>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs text-gray-600">
-                  <span>Vendor: {h.vendor?.name || "—"}</span>
+                  <span>Vendor: {h.vendor?.name || "Direct"}</span>
                   <span>Room: {h.roomType}</span>
                   <span>Meal: {h.mealPlan || "—"}</span>
                   <span>Check-in: {formatDateDDMMYYYY(h.checkIn) || "—"}</span>
@@ -223,7 +223,7 @@ export default function ViewPackageBookingPage() {
                 Transfer {i + 1} — {s.sector}
               </p>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs text-gray-600">
-                <span>Vendor: {s.vendor?.name || "—"}</span>
+                <span>Vendor: {s.vendor?.name || "Direct"}</span>
                 <span>Vehicle: {s.vehicle}</span>
                 <span>Date: {formatDateDDMMYYYY(s.pickupDate) || "—"}</span>
                 <span>Time: {s.pickupTime || "—"}</span>
@@ -248,7 +248,7 @@ export default function ViewPackageBookingPage() {
                   Flight {i + 1} — {s.airline} {s.flightNo} ({s.departureAirport} → {s.arrivalAirport})
                 </p>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs text-gray-600">
-                  <span>Vendor: {s.vendor?.name || "—"}</span>
+                  <span>Vendor: {s.vendor?.name || "Direct"}</span>
                   <span>PNR: {s.pnr || "—"}</span>
                   <span>Class: {s.travelClass || "—"}</span>
                   <span>Departs: {formatFlightTime(s.departureDateTime)}</span>
@@ -284,7 +284,7 @@ export default function ViewPackageBookingPage() {
                 {e.applicantName} — {e.visaCategory}
               </p>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs text-gray-600">
-                <span>Vendor: {e.vendor?.name || "—"}</span>
+                <span>Vendor: {e.vendor?.name || "Direct"}</span>
                 <span>Passport: {e.passportNumber}</span>
                 <span>Company: {e.companyName || "—"}</span>
                 <span>Processing: {e.processingType || "—"}</span>

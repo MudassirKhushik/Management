@@ -2,6 +2,7 @@
 
 "use client";
 
+import { useAgencyTheme } from "@/src/hooks/useAgencyTheme";
 import { formatAmount } from "@/src/lib/formatMoney";
 import { todayInPakistan } from "@/src/lib/subscription";
 import { useState } from "react";
@@ -24,7 +25,8 @@ const labelClass = "mb-1.5 block text-sm font-medium text-gray-700";
 
 export default function AddHotelBookingPage() {
   const router = useRouter();
-  const [header, setHeader] = useState<GlobalHeaderData>({ ...emptyGlobalHeader, currency: "SAR" });
+  const { agencyName } = useAgencyTheme();
+  const [header, setHeader] = useState<GlobalHeaderData>({ ...emptyGlobalHeader, agentName: agencyName, currency: "SAR" });
   const [footer, setFooter] = useState<FooterData>(emptyFooterData);
   const [exchangeRate, setExchangeRate] = useState("");
   const [showBreakdown, setShowBreakdown] = useState(false);

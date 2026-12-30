@@ -1,5 +1,6 @@
 "use client";
 
+import { useAgencyTheme } from "@/src/hooks/useAgencyTheme";
 import { todayInPakistan } from "@/src/lib/subscription";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -21,7 +22,8 @@ const labelClass = "mb-1.5 block text-sm font-medium text-gray-700";
 
 export default function AddTransportBookingPage() {
   const router = useRouter();
-  const [header, setHeader] = useState<GlobalHeaderData>({ ...emptyGlobalHeader, currency: "PKR" });
+  const { agencyName } = useAgencyTheme();
+  const [header, setHeader] = useState<GlobalHeaderData>({ ...emptyGlobalHeader, agentName: agencyName, currency: "PKR" });
   const [footer, setFooter] = useState<FooterData>(emptyFooterData);
   const [showBreakdown, setShowBreakdown] = useState(false);
   const [segments, setSegments] = useState<TransportRow[]>([emptyTransportRow()]);

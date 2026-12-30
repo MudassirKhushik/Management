@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { primaryButton, secondaryButton } from "@/src/components/portal/ui";
+import { useAgencyTheme } from "@/src/hooks/useAgencyTheme";
 import { commissionOf, termsText } from "@/src/lib/commission";
 import { formatPKR } from "@/src/lib/formatMoney";
 import { sendJson } from "@/src/lib/sendJson";
@@ -21,7 +22,8 @@ const input = "mt-1.5 w-full border bg-white text-sm font-normal";
 // Which agent brought this booking and what was agreed for it. Staff only: it is
 // never printed on an invoice or voucher.
 export function AgentCommission({ value, onChange, profit }: Props) {
-  const [agents, setAgents] = useState<Agent[] | null>(null); // null = not in this plan
+  const [agents, setAgents] = useState<Agent[] | null>(null); // null = still loading
+  const { agencyName } = useAgencyTheme();
   const [newName, setNewName] = useState<string | null>(null);
   const [error, setError] = useState("");
 
@@ -67,7 +69,7 @@ export function AgentCommission({ value, onChange, profit }: Props) {
             value={value.agentId}
             onChange={(e) => (e.target.value === NEW ? setNewName("") : choose(agents.find((a) => a.id === e.target.value)))}
           >
-            <option value="">No agent</option>
+            <option value="">{agencyName} (direct, no commission)</option>
             {agents.filter((a) => a.isActive || a.id === value.agentId).map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
             <option value={NEW}>+ Add new agent</option>
           </select>

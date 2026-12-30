@@ -138,7 +138,7 @@ export default function ViewTransportBookingPage() {
             <div key={s.id} className="rounded-lg border border-ink/10 bg-paper p-4">
               <p className="text-sm font-semibold text-ink mb-2">Transfer {i + 1} — {s.sector}</p>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs text-gray-600">
-                <span>Vendor: {s.vendor?.name || "—"}</span>
+                <span>Vendor: {s.vendor?.name || "Direct"}</span>
                 <span>Vehicle: {s.vehicle}</span>
                 <span>Date: {formatDateDDMMYYYY(s.pickupDate) || "—"}</span>
                 <span>Time: {s.pickupTime || "—"}</span>

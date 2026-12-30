@@ -1,5 +1,6 @@
 "use client";
 
+import { useAgencyTheme } from "@/src/hooks/useAgencyTheme";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { CopyNote } from "@/src/components/booking/CopyNote";
@@ -20,7 +21,8 @@ import { todayInPakistan } from "@/src/lib/subscription";
 export function FlightBookingForm({ id, copyId }: { id?: string; copyId?: string }) {
   const sourceId = id ?? copyId;
   const router = useRouter();
-  const [header, setHeader] = useState<GlobalHeaderData>({ ...emptyGlobalHeader, currency: "PKR" });
+  const { agencyName } = useAgencyTheme();
+  const [header, setHeader] = useState<GlobalHeaderData>({ ...emptyGlobalHeader, agentName: agencyName, currency: "PKR" });
   const [footer, setFooter] = useState<FooterData>(emptyFooterData);
   const [showBreakdown, setShowBreakdown] = useState(false);
   const [segments, setSegments] = useState<FlightRow[]>(() => (sourceId ? [] : [emptyFlightRow()]));

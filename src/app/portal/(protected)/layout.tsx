@@ -31,7 +31,7 @@ const MENU: { title: string; links: MenuLink[] }[] = [
   ] },
   { title: "Accounts", links: [
     { href: "/portal/vendors/manage", name: "Vendors", Icon: IconVendor },
-    { href: "/portal/agents", name: "Agents", Icon: IconAgent, feature: "agents" },
+    { href: "/portal/agents", name: "Agents", Icon: IconAgent },
     { href: "/portal/expenses", name: "Expenses", Icon: IconWallet, feature: "expenses" },
   ] },
   { title: "Reports", links: [

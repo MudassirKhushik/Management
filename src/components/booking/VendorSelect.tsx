@@ -1,12 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useAgencyTheme } from "@/src/hooks/useAgencyTheme";
 
 type Vendor = { id: string; name: string; isActive: boolean };
 
 const inputClass = "w-full border bg-white text-sm";
 
 export default function VendorSelect({ value, onChange }: { value: string; onChange: (vendorId: string) => void }) {
+  const { agencyName } = useAgencyTheme();
   const [vendors, setVendors] = useState<Vendor[]>([]);
   const [adding, setAdding] = useState(false);
   const [newName, setNewName] = useState("");
@@ -64,7 +66,8 @@ export default function VendorSelect({ value, onChange }: { value: string; onCha
   return (
     <select className={inputClass} value={value}
       onChange={(e) => (e.target.value === "__add_new__" ? setAdding(true) : onChange(e.target.value))}>
-      <option value="">Select vendor</option>
+      {/* Bought directly by the agency: no vendor is saved, so no ledger entry is made. */}
+      <option value="">{agencyName} (direct)</option>
       {vendors.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
       <option value="__add_new__">+ Add new vendor…</option>
     </select>

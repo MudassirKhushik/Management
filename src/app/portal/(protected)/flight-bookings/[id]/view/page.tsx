@@ -159,7 +159,7 @@ export default function ViewFlightBookingPage() {
                   Flight {i + 1} — {s.airline} {s.flightNo} ({s.departureAirport} → {s.arrivalAirport})
                 </p>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs text-gray-600">
-                  <span>Vendor: {s.vendor?.name || "—"}</span>
+                  <span>Vendor: {s.vendor?.name || "Direct"}</span>
                   <span>PNR: {s.pnr || "—"}</span>
                   <span>Class: {s.travelClass || "—"}</span>
                   <span>Departs: {formatFlightTime(s.departureDateTime)}</span>

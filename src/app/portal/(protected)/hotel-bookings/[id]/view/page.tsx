@@ -179,7 +179,7 @@ export default function ViewHotelBookingPage() {
                 {h.hotelName}, {h.city}
               </p>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs text-gray-600">
-                <span>Vendor: {h.vendor?.name || "—"}</span>
+                <span>Vendor: {h.vendor?.name || "Direct"}</span>
                 <span>Room: {h.roomType}</span>
                 <span>Check-in: {formatDateDDMMYYYY(h.checkIn)}</span>
                 <span>Check-out: {formatDateDDMMYYYY(h.checkOut)}</span>

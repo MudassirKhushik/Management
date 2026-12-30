@@ -269,7 +269,6 @@ const EXPORTS: Record<string, Export> = {
   },
 
   agents: {
-    feature: "agents",
     async build(agencyId) {
       return {
         name: "Agents",
@@ -290,7 +289,6 @@ const EXPORTS: Record<string, Export> = {
   },
 
   "agent-ledger": {
-    feature: "agents",
     async build(agencyId, query) {
       const agent = await prisma.agent.findFirst({ where: { id: query.get("id") ?? "", agencyId } });
       if (!agent) throw NO_MATCH;
