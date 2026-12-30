@@ -1,4 +1,4 @@
-import { NotificationActions } from "@/src/components/notifications/NotificationActions";
+import { MarkSeen } from "@/src/components/notifications/Unread";
 import { Panel } from "@/src/components/portal/Panel";
 import { Badge, EmptyState, PageBody, PageHeader } from "@/src/components/portal/ui";
 import { requireAgency } from "@/src/lib/requireAgency";
@@ -11,12 +11,12 @@ export default async function NotificationsPage() {
   const agencyId = await requireAgency();
   const { notices, inquiries } = await getNotifications(agencyId);
   const unread = notices.filter((n) => n.reads.length === 0).length + inquiries.filter((i) => !i.readAt).length;
+  const newest = Math.max(0, ...[...notices, ...inquiries].map((m) => m.createdAt.getTime()));
 
   return (
     <PageBody>
-      <PageHeader title="Notifications" note={unread > 0 ? `${unread} new` : "You have seen everything"}>
-        <NotificationActions unread={unread} />
-      </PageHeader>
+      <PageHeader title="Notifications" note={unread > 0 ? `${unread} new` : "You have seen everything"} />
+      <MarkSeen seenUntil={newest ? new Date(newest).toISOString() : null} />
 
       <Panel title="Notices from MY Digital Solutions">
         {notices.length === 0 ? (

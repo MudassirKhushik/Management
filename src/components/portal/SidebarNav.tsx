@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { UnreadBadge } from "@/src/components/notifications/Unread";
 import { useSidebar } from "./SidebarContext";
 import { IconLogout } from "./NavIcons";
 
@@ -11,7 +12,7 @@ export function RailNavLink({
   children,
   indent = false,
   hideInRail = false,
-  badge = 0,
+  showUnread = false,
 }: {
   href: string;
   icon?: React.ReactNode;
@@ -21,7 +22,7 @@ export function RailNavLink({
   // "+ Add" button, so nothing becomes unreachable, and eight distinct
   // icons read far better at 64px than sixteen near-identical ones.
   hideInRail?: boolean;
-  badge?: number;
+  showUnread?: boolean;
 }) {
   const { collapsed } = useSidebar();
   const pathname = usePathname();
@@ -43,16 +44,7 @@ export function RailNavLink({
     >
       {icon && <span className="shrink-0">{icon}</span>}
       {!collapsed && <span className="truncate">{children}</span>}
-      {badge > 0 && (
-        <span
-          aria-label={`${badge} new`}
-          className={`flex h-5 min-w-5 items-center justify-center rounded-full bg-white px-1.5 text-xs font-semibold text-ink ${
-            collapsed ? "absolute -right-0.5 -top-0.5" : "ml-auto"
-          }`}
-        >
-          {badge > 99 ? "99+" : badge}
-        </span>
-      )}
+      {showUnread && <UnreadBadge className={`bg-white text-ink ${collapsed ? "absolute -right-0.5 -top-0.5" : "ml-auto"}`} />}
     </Link>
   );
 }

@@ -10,7 +10,7 @@ function formatSegment(seg: string) {
 
 const NAMES: Record<string, string> = { travelers: "Packages", packages: "Website Packages", "profit-loss": "Profit and Loss" };
 
-export function PortalHeader() {
+export function PortalHeader({ children }: { children?: React.ReactNode }) {
   const pathname = usePathname() || "/portal";
   const { agencyName } = useAgencyTheme();
 
@@ -28,14 +28,17 @@ export function PortalHeader() {
           </span>
         ))}
       </nav>
-      {agencyName && (
-        <div className="flex items-center gap-2.5 text-sm font-semibold text-ink">
-          <span aria-hidden className="flex size-8 items-center justify-center rounded-full bg-brand text-white">
-            {agencyName.charAt(0).toUpperCase()}
-          </span>
-          <span className="hidden sm:block">{agencyName}</span>
-        </div>
-      )}
+      <div className="flex shrink-0 items-center gap-4">
+        {children}
+        {agencyName && (
+          <div className="flex items-center gap-2.5 text-sm font-semibold text-ink">
+            <span aria-hidden className="flex size-8 items-center justify-center rounded-full bg-brand text-white">
+              {agencyName.charAt(0).toUpperCase()}
+            </span>
+            <span className="hidden sm:block">{agencyName}</span>
+          </div>
+        )}
+      </div>
     </header>
   );
 }

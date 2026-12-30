@@ -1,6 +1,7 @@
 import { Fragment } from "react";
 import { cookies } from "next/headers";
 import { auth, signOut } from "@/auth";
+import { MessagesLink, UnreadProvider } from "@/src/components/notifications/Unread";
 import {
   IconBell, IconDashboard, IconFlight, IconHotel, IconMarketing, IconPackage, IconReport,
   IconSettings, IconTransport, IconVendor, IconVisa, IconWallet,
@@ -81,7 +82,7 @@ export default async function PortalLayout({ children }: { children: React.React
                 href={link.href}
                 icon={<link.Icon />}
                 hideInRail={link.hideInRail}
-                badge={link.href === "/portal/notifications" ? unread : 0}
+                showUnread={link.href === "/portal/notifications"}
               >
                 {link.name}
               </RailNavLink>
@@ -108,24 +109,26 @@ export default async function PortalLayout({ children }: { children: React.React
 
   return (
     <AgencyThemeProvider agency={agency}>
-      <SidebarShell
-        defaultCollapsed={defaultCollapsed}
-        primaryColor={agency.primaryColor || "#D2232A"}
-        sidebar={sidebar}
-      >
-        <PortalHeader />
-        {subscription.status === "warning" && (
-          <div role="alert" className="bg-red-600 text-white text-sm font-medium px-4 py-3 text-center">
-            Your subscription payment is overdue.{" "}
-            {subscription.daysLeft === 1
-              ? "Login will be paused after today."
-              : `Login will be paused in ${subscription.daysLeft} days.`}{" "}
-            Please pay MY Digital Solutions to keep your account open.
-          </div>
-        )}
-        <div className="flex-1">{children}</div>
-        <PortalFooter />
-      </SidebarShell>
+      <UnreadProvider initial={unread}>
+        <SidebarShell
+          defaultCollapsed={defaultCollapsed}
+          primaryColor={agency.primaryColor || "#D2232A"}
+          sidebar={sidebar}
+        >
+          <PortalHeader><MessagesLink /></PortalHeader>
+          {subscription.status === "warning" && (
+            <div role="alert" className="bg-red-600 text-white text-sm font-medium px-4 py-3 text-center">
+              Your subscription payment is overdue.{" "}
+              {subscription.daysLeft === 1
+                ? "Login will be paused after today."
+                : `Login will be paused in ${subscription.daysLeft} days.`}{" "}
+              Please pay MY Digital Solutions to keep your account open.
+            </div>
+          )}
+          <div className="flex-1">{children}</div>
+          <PortalFooter />
+        </SidebarShell>
+      </UnreadProvider>
     </AgencyThemeProvider>
   );
 }
