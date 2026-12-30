@@ -15,15 +15,20 @@ export function str(value: unknown): string {
   return value === undefined || value === null ? "" : String(value).trim();
 }
 
-// Money / rates / percentages: empty -> 0, otherwise must be a finite number >= 0.
+// No real price or payment is this large; a longer number is a typing mistake
+// that would ruin every report it lands in.
+const MAX_AMOUNT = 999_999_999;
+
+// Money / rates / percentages: empty -> 0, otherwise a finite number from 0 to max.
 export function num(value: unknown, label: string, opts: { max?: number } = {}): number {
   if (value === undefined || value === null || value === "") return 0;
   const n = typeof value === "number" ? value : Number(String(value).replace(/,/g, "").trim());
   if (!Number.isFinite(n) || n < 0) {
     throw new BadRequestError(`${label} must be a valid number, 0 or more.`);
   }
-  if (opts.max !== undefined && n > opts.max) {
-    throw new BadRequestError(`${label} cannot be more than ${opts.max}.`);
+  const max = opts.max ?? MAX_AMOUNT;
+  if (n > max) {
+    throw new BadRequestError(`${label} cannot be more than ${max.toLocaleString("en-US")}.`);
   }
   return n;
 }

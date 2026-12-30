@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { IconInvoice } from "@/src/components/portal/NavIcons";
-import { primaryButton } from "@/src/components/portal/ui";
+import { IconExcel, IconInvoice } from "@/src/components/portal/NavIcons";
+import { primaryButton, secondaryButton } from "@/src/components/portal/ui";
 
 type Vendor = { id: string; name: string; vendorCode: string | null };
 
@@ -26,7 +26,10 @@ export function PrintLedger({ vendors }: { vendors: Vendor[] }) {
       </label>
       <label className={label}>From (optional)<input type="date" name="from" className={input} /></label>
       <label className={label}>To (optional)<input type="date" name="to" className={input} /></label>
+      {/* The same vendor and dates, as a file. `id` is only read by the Excel address. */}
+      <input type="hidden" name="id" value={vendorId} />
       <button className={primaryButton}><IconInvoice />Print ledger</button>
+      <button formAction="/api/export/vendor-ledger" formTarget="_self" className={secondaryButton}><IconExcel />Excel</button>
     </form>
   );
 }

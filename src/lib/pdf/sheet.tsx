@@ -26,15 +26,23 @@ export const sheet = StyleSheet.create({
   facts: { flexDirection: "row", gap: 18, marginBottom: 20 },
   fact: { flex: 1 },
   factValue: { fontFamily: "Helvetica-Bold", fontSize: 13, marginTop: 3 },
-  head: { flexDirection: "row", backgroundColor: "#121212", color: "#FFFFFF", fontFamily: "Helvetica-Bold", paddingVertical: 8, paddingHorizontal: 8 },
+  head: { flexDirection: "row", color: "#FFFFFF", fontFamily: "Helvetica-Bold", paddingVertical: 8, paddingHorizontal: 8 },
   row: { flexDirection: "row", borderBottom: LINE, paddingVertical: 8, paddingHorizontal: 8 },
   footer: { position: "absolute", left: 38, right: 38, bottom: 28, borderTop: LINE, paddingTop: 8, fontSize: 9, color: "#555555" },
 });
 
+// The agency's colour, dark enough for white text.
+export const accentOf = (agency: SheetAgency) => (brandColors(agency.primaryColor) as Record<string, string>)["--brand"];
+
+// The line of column names.
+export function Head({ agency, children }: { agency: SheetAgency; children: React.ReactNode }) {
+  return <View fixed style={[sheet.head, { backgroundColor: accentOf(agency) }]}>{children}</View>;
+}
+
 type Props = { agency: SheetAgency; title: string; under: string[]; children: React.ReactNode };
 
 export function Sheet({ agency, title, under, children }: Props) {
-  const accent = (brandColors(agency.primaryColor) as Record<string, string>)["--brand"];
+  const accent = accentOf(agency);
   return (
     <Document title={title} author={agency.name}>
       <Page size="A4" style={sheet.page}>

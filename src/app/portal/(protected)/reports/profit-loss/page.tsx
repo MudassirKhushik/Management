@@ -1,11 +1,11 @@
+import { ExcelButton } from "@/src/components/portal/ExcelButton";
 import { Panel } from "@/src/components/portal/Panel";
 import { DateControls, DateField } from "@/src/components/reports/parts";
 import { ReportPage } from "@/src/components/reports/ReportPage";
 import { requireAgency } from "@/src/lib/requireAgency";
-import { BOOKING_KINDS } from "@/src/lib/bookingKinds";
 import { formatPKR } from "@/src/lib/formatMoney";
 import { rangeBefore, readRange, shortDate, type ReportParams } from "@/src/lib/reportDates";
-import { getPeriod, totalsBy, totalsByKind, type Period } from "@/src/lib/reports";
+import { getPeriod, profitAndLoss } from "@/src/lib/reports";
 import { todayInPakistan } from "@/src/lib/subscription";
 
 export default async function ProfitAndLoss({ searchParams }: { searchParams: ReportParams }) {
@@ -15,16 +15,13 @@ export default async function ProfitAndLoss({ searchParams }: { searchParams: Re
   const before = rangeBefore(range);
   const [now, previous] = await Promise.all([getPeriod(agencyId, range), getPeriod(agencyId, before)]);
 
-  // Same lines in both columns, even if one period has none of them.
-  const kinds = totalsByKind(now.bookings).map((k, i) => ({ now: k, previous: totalsByKind(previous.bookings)[i] }));
-  const used = kinds.filter((k) => k.now.count + k.previous.count > 0);
-  const byCategory = (p: Period) => new Map(totalsBy(p.expenses, (e) => e.category, (e) => e.amount).map((e) => [e.name, e.amount]));
-  const [spentNow, spentBefore] = [byCategory(now), byCategory(previous)];
-  const categories = [...new Set([...spentNow.keys(), ...spentBefore.keys()])];
+  const lines = profitAndLoss(now, previous);
+  const result = lines[lines.length - 1];
 
   return (
     <ReportPage
       agencyId={agencyId}
+      excel={<ExcelButton what="profit-loss" query={range} />}
       title="Profit and loss"
       period={`${shortDate(range.from)} to ${shortDate(range.to)}`}
       controls={
@@ -38,33 +35,20 @@ export default async function ProfitAndLoss({ searchParams }: { searchParams: Re
         <div className="overflow-x-auto border-t border-ink/10">
           <table className="w-full min-w-[34rem] text-sm">
             <thead>
-              <tr className="border-b-2 border-brand text-gray-700 [&>th]:px-3 [&>th]:py-3 [&>th]:font-medium [&>th:first-child]:pl-5 [&>th:last-child]:pr-5">
+              <tr className="text-white [&>th]:bg-brand [&>th]:px-3 [&>th]:py-3 [&>th]:font-medium [&>th:first-child]:pl-5 [&>th:last-child]:pr-5">
                 <th>PKR</th>
                 <th className="text-right!">This period</th>
                 <th className="text-right!">{shortDate(before.from)} to {shortDate(before.to)}</th>
               </tr>
             </thead>
             <tbody>
-              <Heading>Sales</Heading>
-              {used.map((k) => <Line key={k.now.kind} name={BOOKING_KINDS[k.now.kind].name} now={k.now.sales} before={k.previous.sales} />)}
-              <Line total name="Total sales" now={now.totals.sales} before={previous.totals.sales} />
-              <Heading>Cost of bookings</Heading>
-              {used.map((k) => <Line key={k.now.kind} name={BOOKING_KINDS[k.now.kind].name} now={k.now.cost} before={k.previous.cost} />)}
-              <Line total name="Total cost" now={now.totals.cost} before={previous.totals.cost} />
-              {(now.totals.commission > 0 || previous.totals.commission > 0) && (
-                <Line name="Agent commission" now={now.totals.commission} before={previous.totals.commission} />
+              {lines.slice(0, -1).map((l, i) =>
+                l.kind === "heading" ? <Heading key={i}>{l.name}</Heading> : <Line key={i} total={l.kind === "total"} name={l.name} now={l.now ?? 0} before={l.before ?? 0} />
               )}
-              <Line total name="Gross profit" now={now.totals.grossProfit} before={previous.totals.grossProfit} />
-              {(now.totals.kept > 0 || previous.totals.kept > 0) && (
-                <Line name="Kept from cancelled bookings" now={now.totals.kept} before={previous.totals.kept} />
-              )}
-              <Heading>Expenses</Heading>
-              {categories.map((c) => <Line key={c} name={c} now={spentNow.get(c) ?? 0} before={spentBefore.get(c) ?? 0} />)}
-              <Line total name="Total expenses" now={now.totals.expenses} before={previous.totals.expenses} />
             </tbody>
             <tfoot>
               <tr className="bg-brand text-base font-semibold text-white [&>td]:px-3 [&>td]:py-4 [&>td:first-child]:pl-5 [&>td:last-child]:pr-5">
-                <td>{now.totals.netProfit < 0 ? "Net loss" : "Net profit"}</td>
+                <td>{result.name}</td>
                 <td className="whitespace-nowrap text-right tabular-nums">{formatPKR(now.totals.netProfit)}</td>
                 <td className="whitespace-nowrap text-right tabular-nums">{formatPKR(previous.totals.netProfit)}</td>
               </tr>

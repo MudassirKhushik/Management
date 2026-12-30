@@ -51,7 +51,7 @@ export function ReportTable<T>({ title, note, rows, columns, rowKey, empty }: Ta
           <div className="overflow-x-auto border-t border-ink/10">
             <table className="w-full text-sm print:text-xs">
               <thead>
-                <tr className="border-b-2 border-brand text-gray-700">
+                <tr className="text-white [&>th]:bg-brand">
                   {columns.map((c) => <th key={c.name} className={`${cell} whitespace-nowrap font-medium ${c.money ? "text-right!" : ""}`}>{c.name}</th>)}
                 </tr>
               </thead>

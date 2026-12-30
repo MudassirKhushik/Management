@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { AgentForm } from "@/src/components/agents/AgentForm";
+import { ExcelButton } from "@/src/components/portal/ExcelButton";
 import { PageBody, PageHeader } from "@/src/components/portal/ui";
 import { Panel } from "@/src/components/portal/Panel";
 import { ReportTable } from "@/src/components/reports/parts";
@@ -13,7 +14,7 @@ export default async function AgentsPage() {
   const total = (pick: (a: (typeof agents)[number]) => number) => formatPKR(agents.reduce((sum, a) => sum + pick(a), 0));
   return (
     <PageBody>
-      <PageHeader title="Agents" note="Who brought which sale, and how much commission is left to pay" />
+      <PageHeader title="Agents" note="Who brought which sale, and how much commission is left to pay"><ExcelButton what="agents" /></PageHeader>
       <ReportTable
         title="All agents"
         rows={agents}

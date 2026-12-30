@@ -60,7 +60,7 @@ export function BookingTable({ kind, rows, searching, children }: Props) {
         <div className="overflow-x-auto">
           <table className="w-full min-w-[60rem] text-sm">
             <thead>
-              <tr className="border-b-2 border-brand text-gray-700 [&>th]:px-3 [&>th]:py-3 [&>th]:font-medium [&>th:first-child]:pl-5 [&>th:last-child]:pr-5">
+              <tr className="text-white [&>th]:bg-brand [&>th]:px-3 [&>th]:py-3 [&>th]:font-medium [&>th:first-child]:pl-5 [&>th:last-child]:pr-5">
                 <th>Voucher</th>
                 <th>Guest</th>
                 <th>{name === "Package" ? "Includes" : "Details"}</th>

@@ -8,7 +8,7 @@
 
 import { prisma } from "@/src/lib/prisma";
 import { loadAllBookings, loadPaid, UNPAID, type Booking } from "@/src/lib/bookings";
-import { ALL_KINDS, type BookingKind } from "@/src/lib/bookingKinds";
+import { ALL_KINDS, BOOKING_KINDS, type BookingKind } from "@/src/lib/bookingKinds";
 import { dayStart, nextDay } from "@/src/lib/pakistanTime";
 import { toDay, todayInPakistan } from "@/src/lib/subscription";
 import { getVendorBalances } from "@/src/lib/vendorHelpers";
@@ -143,6 +143,38 @@ export function totalsByKind(bookings: Booking[]) {
       profit: sum(own, (b) => b.profit),
     };
   });
+}
+
+export type StatementLine = { kind: "heading" | "line" | "total" | "result"; name: string; now?: number; before?: number };
+
+// The lines of a profit and loss statement, for two periods side by side. Both
+// have the same lines, even if one period has none of them.
+export function profitAndLoss(now: Period, before: Period): StatementLine[] {
+  const [a, b] = [now.totals, before.totals];
+  const older = totalsByKind(before.bookings);
+  const kinds = totalsByKind(now.bookings)
+    .map((k, i) => ({ name: BOOKING_KINDS[k.kind].name, now: k, before: older[i] }))
+    .filter((k) => k.now.count + k.before.count > 0);
+  const byCategory = (p: Period) => new Map(totalsBy(p.expenses, (e) => e.category, (e) => e.amount).map((e) => [e.name, e.amount]));
+  const [spentNow, spentBefore] = [byCategory(now), byCategory(before)];
+  const line = (name: string, x: number, y: number): StatementLine => ({ kind: "line", name, now: x, before: y });
+  const total = (name: string, x: number, y: number): StatementLine => ({ kind: "total", name, now: x, before: y });
+  const ifAny = (l: StatementLine) => (l.now || l.before ? [l] : []);
+  return [
+    { kind: "heading", name: "Sales" },
+    ...kinds.map((k) => line(k.name, k.now.sales, k.before.sales)),
+    total("Total sales", a.sales, b.sales),
+    { kind: "heading", name: "Cost of bookings" },
+    ...kinds.map((k) => line(k.name, k.now.cost, k.before.cost)),
+    total("Total cost", a.cost, b.cost),
+    ...ifAny(line("Agent commission", a.commission, b.commission)),
+    total("Gross profit", a.grossProfit, b.grossProfit),
+    ...ifAny(line("Kept from cancelled bookings", a.kept, b.kept)),
+    { kind: "heading", name: "Expenses" },
+    ...[...new Set([...spentNow.keys(), ...spentBefore.keys()])].map((c) => line(c, spentNow.get(c) ?? 0, spentBefore.get(c) ?? 0)),
+    total("Total expenses", a.expenses, b.expenses),
+    { kind: "result", name: a.netProfit < 0 ? "Net loss" : "Net profit", now: a.netProfit, before: b.netProfit },
+  ];
 }
 
 export function totalsByDay(period: Period, { from, to }: Range) {

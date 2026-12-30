@@ -1,4 +1,5 @@
 import { ExpenseManager } from "@/src/components/expenses/ExpenseManager";
+import { ExcelButton } from "@/src/components/portal/ExcelButton";
 import { PageBody, PageHeader } from "@/src/components/portal/ui";
 import { DateControls, DateField } from "@/src/components/reports/parts";
 import { requireAgency } from "@/src/lib/requireAgency";
@@ -18,7 +19,7 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Rep
 
   return (
     <PageBody>
-      <PageHeader title="Expenses" note="These are taken off your profit in the reports" />
+      <PageHeader title="Expenses" note="These are taken off your profit in the reports"><ExcelButton what="expenses" query={{ month }} /></PageHeader>
       <DateControls><DateField label="Month" name="month" type="month" value={month} /></DateControls>
       <ExpenseManager
         period={monthTitle(month)}

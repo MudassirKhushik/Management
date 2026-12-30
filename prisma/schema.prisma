@@ -112,7 +112,7 @@ model Payment {
   agency        Agency   @relation(fields: [agencyId], references: [id])
   bookingType   String
   bookingId     String
-  amount        Float
+  amount        Decimal @db.Decimal(20, 2)
   paidOn        DateTime
   bankAccountId String?
   bankAccount   BankAccount? @relation(fields: [bankAccountId], references: [id])
@@ -170,7 +170,7 @@ model VendorPayment {
   agency    Agency   @relation(fields: [agencyId], references: [id])
   vendorId  String
   vendor    Vendor   @relation(fields: [vendorId], references: [id])
-  amount    Float
+  amount    Decimal @db.Decimal(20, 2)
   paidOn    DateTime
   note      String?
   createdAt DateTime @default(now())
@@ -249,15 +249,15 @@ model PackageBooking {
   referenceNo String?
   currency    String   @default("PKR")
 
-  exchangeRate Float @default(1)
+  exchangeRate Decimal @default(1) @db.Decimal(14, 6)
 
   includeHotels     Boolean @default(false)
   includeTransports Boolean @default(false)
   includeFlights    Boolean @default(false)
   includeVisas      Boolean @default(false)
 
-  discount      Float    @default(0)
-  vatPercent    Float    @default(0)
+  discount      Decimal    @default(0) @db.Decimal(14, 2)
+  vatPercent    Decimal    @default(0) @db.Decimal(14, 4)
   paymentType   String?
   note          String?
   showBreakdown Boolean  @default(false)
@@ -273,7 +273,7 @@ model PackageBooking {
   agentId         String?
   agent           Agent?  @relation(fields: [agentId], references: [id], onDelete: SetNull)
   commissionType  String? // "percent" of the profit | "fixed" PKR
-  commissionValue Float   @default(0)
+  commissionValue Decimal   @default(0) @db.Decimal(14, 2)
 
   @@unique([agencyId, voucherNumber])
   @@index([agencyId, createdAt])
@@ -295,13 +295,13 @@ model HotelBooking {
   referenceNo String?
   currency    String   @default("PKR")
 
-  discount      Float    @default(0)
-  vatPercent    Float    @default(0)
+  discount      Decimal    @default(0) @db.Decimal(14, 2)
+  vatPercent    Decimal    @default(0) @db.Decimal(14, 4)
   paymentType   String?
   note          String?
   showBreakdown Boolean  @default(false)
 
-  exchangeRate Float
+  exchangeRate Decimal @db.Decimal(14, 6)
 
   createdAt DateTime @default(now())
   hotels    HotelBookingEntry[]
@@ -310,7 +310,7 @@ model HotelBooking {
   agentId         String?
   agent           Agent?  @relation(fields: [agentId], references: [id], onDelete: SetNull)
   commissionType  String? // "percent" of the profit | "fixed" PKR
-  commissionValue Float   @default(0)
+  commissionValue Decimal   @default(0) @db.Decimal(14, 2)
 
   @@unique([agencyId, voucherNumber])
   @@index([agencyId, createdAt])
@@ -340,8 +340,8 @@ model HotelBookingEntry {
   mealPlan       String?
   confirmationNo String?
 
-  buyingRatePerNight  Float @default(0)
-  sellingRatePerNight Float @default(0)
+  buyingRatePerNight  Decimal @default(0) @db.Decimal(14, 4)
+  sellingRatePerNight Decimal @default(0) @db.Decimal(14, 4)
 
   @@index([hotelBookingId])
   @@index([packageBookingId])
@@ -362,8 +362,8 @@ model TransportBooking {
   referenceNo String?
   currency    String   @default("PKR")
 
-  discount      Float    @default(0)
-  vatPercent    Float    @default(0)
+  discount      Decimal    @default(0) @db.Decimal(14, 2)
+  vatPercent    Decimal    @default(0) @db.Decimal(14, 4)
   paymentType   String?
   note          String?
   showBreakdown Boolean  @default(false)
@@ -375,7 +375,7 @@ model TransportBooking {
   agentId         String?
   agent           Agent?  @relation(fields: [agentId], references: [id], onDelete: SetNull)
   commissionType  String? // "percent" of the profit | "fixed" PKR
-  commissionValue Float   @default(0)
+  commissionValue Decimal   @default(0) @db.Decimal(14, 2)
 
   @@unique([agencyId, voucherNumber])
   @@index([agencyId, createdAt])
@@ -401,8 +401,8 @@ model TransportSegment {
 
   driverContact String?
 
-  buyingCost   Float
-  sellingPrice Float
+  buyingCost   Decimal @db.Decimal(14, 2)
+  sellingPrice Decimal @db.Decimal(14, 2)
 
   @@index([transportBookingId])
   @@index([packageBookingId])
@@ -423,8 +423,8 @@ model FlightBooking {
   referenceNo String?
   currency    String   @default("PKR")
 
-  discount      Float    @default(0)
-  vatPercent    Float    @default(0)
+  discount      Decimal    @default(0) @db.Decimal(14, 2)
+  vatPercent    Decimal    @default(0) @db.Decimal(14, 4)
   paymentType   String?
   note          String?
   showBreakdown Boolean  @default(false)
@@ -436,7 +436,7 @@ model FlightBooking {
   agentId         String?
   agent           Agent?  @relation(fields: [agentId], references: [id], onDelete: SetNull)
   commissionType  String? // "percent" of the profit | "fixed" PKR
-  commissionValue Float   @default(0)
+  commissionValue Decimal   @default(0) @db.Decimal(14, 2)
 
   @@unique([agencyId, voucherNumber])
   @@index([agencyId, createdAt])
@@ -469,12 +469,12 @@ model FlightSegment {
 
   passengerNames String?
 
-  adultBuyingPricePerLeg   Float @default(0)
-  adultSellingPricePerLeg  Float @default(0)
-  childBuyingPricePerLeg   Float @default(0)
-  childSellingPricePerLeg  Float @default(0)
-  infantBuyingPricePerLeg  Float @default(0)
-  infantSellingPricePerLeg Float @default(0)
+  adultBuyingPricePerLeg   Decimal @default(0) @db.Decimal(14, 2)
+  adultSellingPricePerLeg  Decimal @default(0) @db.Decimal(14, 2)
+  childBuyingPricePerLeg   Decimal @default(0) @db.Decimal(14, 2)
+  childSellingPricePerLeg  Decimal @default(0) @db.Decimal(14, 2)
+  infantBuyingPricePerLeg  Decimal @default(0) @db.Decimal(14, 2)
+  infantSellingPricePerLeg Decimal @default(0) @db.Decimal(14, 2)
 
   @@index([flightBookingId])
   @@index([packageBookingId])
@@ -495,8 +495,8 @@ model VisaBooking {
   referenceNo String?
   currency    String   @default("PKR")
 
-  discount      Float    @default(0)
-  vatPercent    Float    @default(0)
+  discount      Decimal    @default(0) @db.Decimal(14, 2)
+  vatPercent    Decimal    @default(0) @db.Decimal(14, 4)
   paymentType   String?
   note          String?
   showBreakdown Boolean  @default(false)
@@ -508,7 +508,7 @@ model VisaBooking {
   agentId         String?
   agent           Agent?  @relation(fields: [agentId], references: [id], onDelete: SetNull)
   commissionType  String? // "percent" of the profit | "fixed" PKR
-  commissionValue Float   @default(0)
+  commissionValue Decimal   @default(0) @db.Decimal(14, 2)
 
   @@unique([agencyId, voucherNumber])
   @@index([agencyId, createdAt])
@@ -534,8 +534,8 @@ model VisaEntry {
   submissionDate DateTime?
   expiryDate     DateTime?
 
-  buyingCost   Float
-  sellingPrice Float
+  buyingCost   Decimal @db.Decimal(14, 2)
+  sellingPrice Decimal @db.Decimal(14, 2)
 
   @@index([visaBookingId])
   @@index([packageBookingId])
@@ -589,7 +589,7 @@ model Agent {
   name            String
   phone           String?
   commissionType  String?
-  commissionValue Float    @default(0)
+  commissionValue Decimal    @default(0) @db.Decimal(14, 2)
   isActive        Boolean  @default(true)
   createdAt       DateTime @default(now())
 
@@ -681,7 +681,7 @@ model Cancellation {
   guestName     String
   mobileNo      String   @default("")
   currency      String   // paid and refund are in this currency
-  exchangeRate  Float    @default(1)
+  exchangeRate  Decimal    @default(1) @db.Decimal(14, 6)
   paidAmount    Decimal  @db.Decimal(14, 2)
   refundAmount  Decimal  @db.Decimal(14, 2)
   note          String?

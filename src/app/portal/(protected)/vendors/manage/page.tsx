@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { readListParams, type ListSearchParams } from "@/src/components/bookings/ManageBookings";
+import { ExcelButton } from "@/src/components/portal/ExcelButton";
 import { Pager } from "@/src/components/portal/Pager";
 import { SearchBox } from "@/src/components/portal/SearchBox";
 import { PageBody, PageHeader, primaryButton } from "@/src/components/portal/ui";
@@ -22,6 +23,7 @@ export default async function ManageVendorsPage({ searchParams }: { searchParams
   return (
     <PageBody>
       <PageHeader title="Vendors" note="All amounts are in PKR. Hotel purchases use the exchange rate saved on each booking.">
+        <ExcelButton what="vendors" />
         <Link href="/portal/vendors/add" className={primaryButton}>Add vendor</Link>
       </PageHeader>
       <PrintLedger vendors={names} />

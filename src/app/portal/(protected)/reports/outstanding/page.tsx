@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ExcelButton } from "@/src/components/portal/ExcelButton";
 import { Figures, ReportTable } from "@/src/components/reports/parts";
 import { ReportPage } from "@/src/components/reports/ReportPage";
 import { requireAgency } from "@/src/lib/requireAgency";
@@ -16,7 +17,7 @@ export default async function OutstandingReport() {
   const total = (pick: (c: (typeof clients)[number]) => number) => clients.reduce((sum, c) => sum + pick(c), 0);
 
   return (
-    <ReportPage agencyId={agencyId} title="Outstanding payments" period={`As of ${longDate(todayInPakistan())}`}>
+    <ReportPage agencyId={agencyId} excel={<ExcelButton what="outstanding" />} title="Outstanding payments" period={`As of ${longDate(todayInPakistan())}`}>
       <Figures
         items={[
           { label: "To collect from clients", amount: due(), note: `${clients.length} unpaid ${clients.length === 1 ? "booking" : "bookings"}`, strong: true },

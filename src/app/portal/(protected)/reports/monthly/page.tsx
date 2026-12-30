@@ -1,3 +1,4 @@
+import { ExcelButton } from "@/src/components/portal/ExcelButton";
 import { Panel } from "@/src/components/portal/Panel";
 import { DateControls, DateField, Figures, ReportTable } from "@/src/components/reports/parts";
 import { ReportPage } from "@/src/components/reports/ReportPage";
@@ -26,6 +27,7 @@ export default async function MonthlyReport({ searchParams }: { searchParams: Re
   return (
     <ReportPage
       agencyId={agencyId}
+      excel={<ExcelButton what="monthly" query={{ month }} />}
       title="Monthly report"
       period={monthTitle(month)}
       controls={<DateControls><DateField label="Month" name="month" type="month" value={month} max={today.slice(0, 7)} /></DateControls>}

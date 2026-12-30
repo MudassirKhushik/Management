@@ -3,11 +3,10 @@
 
 import { loadBookings, loadPaid } from "@/src/lib/bookings";
 import type { BookingKind } from "@/src/lib/bookingKinds";
+import { round2 } from "@/src/lib/pricingCalculations";
 import { prisma } from "@/src/lib/prisma";
 import { BadRequestError, num, str } from "@/src/lib/validation";
 import { todayInPakistan } from "@/src/lib/subscription";
-
-const round2 = (n: number) => Math.round(n * 100) / 100;
 
 export function readRefund(value: unknown, paid: number): number {
   const refund = round2(num(value, "Refund"));

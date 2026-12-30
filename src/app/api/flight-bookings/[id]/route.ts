@@ -33,7 +33,7 @@ export async function GET(request: Request, { params }: RouteParams) {
       _sum: { amount: true },
     });
 
-    return NextResponse.json({ ...booking, totalPaid: paid._sum.amount || 0 });
+    return NextResponse.json({ ...booking, totalPaid: Number(paid._sum.amount ?? 0) });
   } catch (error) {
     return routeError(error, "GET /api/flight-bookings/[id]");
   }

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
+import { ExcelButton } from "@/src/components/portal/ExcelButton";
 import { Pager } from "@/src/components/portal/Pager";
 import { SearchBox } from "@/src/components/portal/SearchBox";
 import { PageBody, PageHeader, primaryButton } from "@/src/components/portal/ui";
@@ -29,6 +30,7 @@ export async function ManageBookings({ kind, searchParams }: { kind: BookingKind
   return (
     <PageBody>
       <PageHeader title={`${name} bookings`} note="Sales and profit are in PKR">
+        <ExcelButton what={kind} query={{ q }} />
         <Link href={`${path}/add`} className={primaryButton}>Add {name.toLowerCase()} booking</Link>
       </PageHeader>
       <SearchBox key={kind} initial={q} placeholder="Guest, phone, agent, vendor or voucher no." />

@@ -10,6 +10,7 @@ import {
   getBookingNetTotal,
   updateBookingPaymentStatus,
 } from "@/src/lib/paymentHelpers";
+import { num, routeError } from "@/src/lib/validation";
 import { sumPayments, computeAutoPaymentStatus } from "@/src/lib/pricingCalculations";
 
 // GET /api/payments?bookingType=hotel&bookingId=xxxx — payment history for one booking
@@ -59,8 +60,8 @@ export async function POST(request: Request) {
     if (!bookingType || !bookingId || !VALID_BOOKING_TYPES.includes(bookingType)) {
       return NextResponse.json({ error: "bookingType and bookingId are required" }, { status: 400 });
     }
-    const amount = Number(body.amount);
-    if (!Number.isFinite(amount) || amount <= 0) {
+    const amount = num(body.amount, "Amount");
+    if (amount <= 0) {
       return NextResponse.json({ error: "amount must be greater than 0" }, { status: 400 });
     }
     const paidOn = body.paidOn ? new Date(body.paidOn) : null;
@@ -112,7 +113,6 @@ export async function POST(request: Request) {
 
     return NextResponse.json(payment, { status: 201 });
   } catch (error) {
-    console.error("Failed to create payment:", error);
-    return NextResponse.json({ error: "Failed to create payment" }, { status: 500 });
+    return routeError(error, "POST /api/payments");
   }
 }

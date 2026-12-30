@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AgentForm } from "@/src/components/agents/AgentForm";
 import { AgentPayments } from "@/src/components/agents/AgentPayments";
+import { ExcelButton } from "@/src/components/portal/ExcelButton";
 import { Panel } from "@/src/components/portal/Panel";
 import { PageBody, PageHeader, primaryButton, secondaryButton } from "@/src/components/portal/ui";
 import { Figures, ReportTable } from "@/src/components/reports/parts";
@@ -23,6 +24,7 @@ export default async function AgentPage({ params }: { params: Promise<{ id: stri
     <PageBody>
       <PageHeader title={agent.name} note={agent.phone}>
         <Link href="/portal/agents" className={secondaryButton}>All agents</Link>
+        <ExcelButton what="agent-ledger" query={{ id }} />
         <a href={`/api/agents/${id}/pdf`} target="_blank" rel="noopener noreferrer" className={primaryButton}>Statement PDF</a>
       </PageHeader>
       <Figures

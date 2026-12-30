@@ -1,3 +1,4 @@
+import { ExcelButton } from "@/src/components/portal/ExcelButton";
 import { DateControls, DateField, Figures, ReportTable } from "@/src/components/reports/parts";
 import { ReportPage } from "@/src/components/reports/ReportPage";
 import { requireAgency } from "@/src/lib/requireAgency";
@@ -20,6 +21,7 @@ export default async function SalesReport({ searchParams }: { searchParams: Repo
   return (
     <ReportPage
       agencyId={agencyId}
+      excel={<ExcelButton what="sales" query={range} />}
       title="Sales report"
       period={`${shortDate(range.from)} to ${shortDate(range.to)}`}
       controls={

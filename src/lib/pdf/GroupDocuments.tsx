@@ -3,7 +3,7 @@
 import { Text, View } from "@react-pdf/renderer";
 import { formatDateDDMMYYYY } from "@/src/lib/formatDate";
 import { roomsOf, type Stay } from "@/src/lib/groups";
-import { Facts, sheet, Sheet, type SheetAgency } from "@/src/lib/pdf/sheet";
+import { accentOf, Facts, Head, sheet, Sheet, type SheetAgency } from "@/src/lib/pdf/sheet";
 import { calculateNights } from "@/src/lib/pricingCalculations";
 import { shortDate } from "@/src/lib/reportDates";
 import { toDay, todayInPakistan } from "@/src/lib/subscription";
@@ -22,7 +22,7 @@ export function PassengerListDocument({ group, agency }: { group: Group; agency:
   return (
     <Sheet agency={agency} title="Passenger list" under={[shortDate(todayInPakistan())]}>
       <Facts items={[["Group", group.name], ["Departure", shortDate(toDay(group.departOn))], ["Return", shortDate(toDay(group.returnOn))], ["Passengers", String(group.passengers.length)]]} />
-      <View style={sheet.head} fixed><Cells widths={widths} values={["No.", "Name", "Age", "Passport", "Expiry", "Visa"]} /></View>
+      <Head agency={agency}><Cells widths={widths} values={["No.", "Name", "Age", "Passport", "Expiry", "Visa"]} /></Head>
       {group.passengers.map((p, i) => (
         <View key={i} style={sheet.row} wrap={false}>
           <Cells widths={widths} values={[String(i + 1), p.name, p.age === null ? "" : String(p.age), p.passportNumber, formatDateDDMMYYYY(p.passportExpiry), p.visaStatus]} />
@@ -45,7 +45,7 @@ export function RoomingListDocument({ group, agency, stay }: { group: Group; age
 
   const roomRow = (key: string, name: string, type: string, guests: Passenger[]) => (
     <View key={key} style={sheet.row} wrap={false}>
-      <Text style={[sheet.bold, { flex: widths[0] }]}>{name}</Text>
+      <Text style={[sheet.bold, { flex: widths[0], color: accentOf(agency) }]}>{name}</Text>
       <Text style={{ flex: widths[1] }}>{type}</Text>
       <View style={{ flex: widths[2] + widths[3] }}>
         {guests.map((g, i) => (
@@ -61,7 +61,7 @@ export function RoomingListDocument({ group, agency, stay }: { group: Group; age
   return (
     <Sheet agency={agency} title="Rooming list" under={[shortDate(todayInPakistan())]}>
       <Facts items={facts} />
-      <View style={sheet.head} fixed><Cells widths={widths} values={["Room", "Type", "Guests", "Passport"]} /></View>
+      <Head agency={agency}><Cells widths={widths} values={["Room", "Type", "Guests", "Passport"]} /></Head>
       {rooms.map((r) => roomRow(String(r.number), `Room ${r.number}`, r.type, r.guests))}
       {without.length > 0 && roomRow("none", "No room yet", "", without)}
       <View wrap={false} style={{ marginTop: 18 }}>

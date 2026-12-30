@@ -71,10 +71,11 @@ const INCLUDE = {
   visa: { entries: { include: { vendor } } },
 } as const;
 
-type HotelRow = Prisma.HotelBookingEntryGetPayload<{ include: { vendor: typeof vendor } }>;
-type TransportRow = Prisma.TransportSegmentGetPayload<{ include: { vendor: typeof vendor } }>;
-type FlightRow = Prisma.FlightSegmentGetPayload<{ include: { vendor: typeof vendor } }>;
-type VisaRow = Prisma.VisaEntryGetPayload<{ include: { vendor: typeof vendor } }>;
+type Row<Model> = Prisma.Result<Model, { include: { vendor: typeof vendor } }, "findFirstOrThrow">;
+type HotelRow = Row<typeof prisma.hotelBookingEntry>;
+type TransportRow = Row<typeof prisma.transportSegment>;
+type FlightRow = Row<typeof prisma.flightSegment>;
+type VisaRow = Row<typeof prisma.visaEntry>;
 
 const hotelLine = (row: HotelRow, rate = 1): BookingLine => {
   const t = calculateHotelEntryTotals(row);
@@ -213,7 +214,7 @@ export async function loadPaid(agencyId: string, bookings: Booking[]) {
     where: { agencyId, bookingId: { in: bookings.map((b) => b.id) } },
     _sum: { amount: true },
   });
-  const paid = new Map(sums.map((s) => [paidKey(s.bookingType, s.bookingId), s._sum.amount ?? 0]));
+  const paid = new Map(sums.map((s) => [paidKey(s.bookingType, s.bookingId), Number(s._sum.amount ?? 0)]));
   return (b: Booking) => paid.get(paidKey(b.kind, b.id)) ?? 0;
 }
 

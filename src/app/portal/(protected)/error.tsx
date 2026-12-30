@@ -8,7 +8,7 @@ export default function PortalError({ retry }: { error: Error; retry: () => void
       <button
         type="button"
         onClick={() => retry()}
-        className="mt-5 rounded-lg bg-[#121212] px-5 py-2.5 text-sm font-semibold text-white"
+        className="mt-5 rounded-lg bg-brand px-5 py-2.5 text-sm font-semibold text-white"
       >
         Try again
       </button>

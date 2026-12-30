@@ -39,7 +39,7 @@ export function PaymentHistory({ agencyId }: { agencyId: string }) {
             <li key={p.id} className="px-3 py-2.5 text-sm">
               <div className="flex justify-between gap-3">
                 <span className="font-medium">
-                  {p.currency} {Number(p.amount).toLocaleString("en-PK")}
+                  {p.currency} {Number(p.amount).toLocaleString("en-US")}
                 </span>
                 <span className="text-gray-600">{formatDateDDMMYYYY(p.paidOn)}</span>
               </div>

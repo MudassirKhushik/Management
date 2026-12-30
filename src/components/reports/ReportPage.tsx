@@ -2,11 +2,11 @@ import { PageBody, PageHeader } from "@/src/components/portal/ui";
 import { prisma } from "@/src/lib/prisma";
 import { PrintButton } from "./PrintButton";
 
-type Props = { agencyId: string; title: string; period: string; controls?: React.ReactNode; children: React.ReactNode };
+type Props = { agencyId: string; title: string; period: string; controls?: React.ReactNode; excel?: React.ReactNode; children: React.ReactNode };
 
 // Frame of every report. On paper it follows the invoice and the vendor ledger:
 // logo and report name at the top, address at the end.
-export async function ReportPage({ agencyId, title, period, controls, children }: Props) {
+export async function ReportPage({ agencyId, title, period, controls, excel, children }: Props) {
   const agency = await prisma.agency.findUniqueOrThrow({
     where: { id: agencyId },
     select: { name: true, logoUrl: true, address: true, branches: true, licenseNo: true },
@@ -26,7 +26,7 @@ export async function ReportPage({ agencyId, title, period, controls, children }
           {agency.licenseNo && <p className="text-xs text-gray-600">License no. {agency.licenseNo}</p>}
         </div>
       </div>
-      <div className="print:hidden"><PageHeader title={title} note={period}><PrintButton /></PageHeader></div>
+      <div className="print:hidden"><PageHeader title={title} note={period}>{excel}<PrintButton /></PageHeader></div>
       {controls && <div className="print:hidden">{controls}</div>}
       {children}
       <div className="hidden break-inside-avoid border-t border-ink/20 pt-3 text-xs text-gray-600 print:block">

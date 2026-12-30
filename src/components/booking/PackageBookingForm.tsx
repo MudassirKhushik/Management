@@ -154,7 +154,7 @@ export function PackageBookingForm({ mode = "booking", saved, editing = false }:
 
   return (
     <div className="mx-auto w-full max-w-7xl p-4 md:p-8">
-      <h1 className="mb-6 text-2xl font-semibold tracking-tight text-ink">{isQuote ? (editing ? "Edit Quotation" : "New Quotation") : "Full Package Booking"}</h1>
+      <h1 className="mb-6 text-2xl font-semibold tracking-tight text-brand">{isQuote ? (editing ? "Edit Quotation" : "New Quotation") : "Full Package Booking"}</h1>
 
       {!isQuote && saved && (
         <p className="-mt-3 mb-6 text-sm text-gray-600">Filled in from quotation {saved.quoteNumber}. Complete what is missing, such as passport numbers, then save.</p>

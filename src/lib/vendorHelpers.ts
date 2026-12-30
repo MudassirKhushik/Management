@@ -10,7 +10,7 @@
 
 import { prisma } from "@/src/lib/prisma";
 import { toDay, todayInPakistan } from "@/src/lib/subscription";
-import { calculateFlightSegmentTotals, calculateHotelEntryTotals } from "@/src/lib/pricingCalculations";
+import { calculateFlightSegmentTotals, calculateHotelEntryTotals, round2 } from "@/src/lib/pricingCalculations";
 
 export type VendorLedgerEntry = {
   type: "purchase" | "payment";
@@ -23,9 +23,6 @@ export type VendorLedgerEntry = {
 };
 
 export type VendorTier = "toPay" | "toReceive" | "settled" | "none";
-
-// 15 digits first, as Postgres does, so 156815.925 is .93 here and in the query below.
-const round2 = (n: number) => Math.round(Number((n * 100).toPrecision(15))) / 100;
 
 export function vendorBalanceTier(owed: number, paid: number): VendorTier {
   if (owed <= 0 && paid <= 0) return "none";
@@ -46,7 +43,7 @@ export async function getVendorBalances(agencyId: string, vendorId?: string): Pr
       SELECT "id" FROM "Vendor" WHERE "agencyId" = ${agencyId} AND (${only}::text IS NULL OR "id" = ${only})
     ), purchases AS (
       SELECT e."vendorId" AS id,
-             GREATEST(ROUND(EXTRACT(EPOCH FROM (e."checkOut" - e."checkIn")) / 86400), 0)::float8
+             GREATEST(ROUND(EXTRACT(EPOCH FROM (e."checkOut" - e."checkIn")) / 86400), 0)::numeric
                * COALESCE(NULLIF(e."rooms", 0), 1) * e."buyingRatePerNight"
                * COALESCE(NULLIF(h."exchangeRate", 0), NULLIF(p."exchangeRate", 0), 1) AS amount
       FROM "HotelBookingEntry" e

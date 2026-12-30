@@ -84,7 +84,7 @@ export function Passengers({ groupId, passengers }: { groupId: string; passenger
         <div className="relative overflow-x-auto border-t border-ink/10">
           <table className="w-full min-w-[52rem] text-sm">
             <thead>
-              <tr className="border-b-2 border-brand text-gray-700 [&>th]:px-3 [&>th]:py-3 [&>th]:font-medium [&>th:first-child]:pl-5">
+              <tr className="text-white [&>th]:bg-brand [&>th]:px-3 [&>th]:py-3 [&>th]:font-medium [&>th:first-child]:pl-5">
                 <th>No.</th><th>Passenger</th><th>Age</th><th>Passport</th><th>Passport expiry</th><th>Visa</th><th>Room</th><th><span className="sr-only">Actions</span></th>
               </tr>
             </thead>

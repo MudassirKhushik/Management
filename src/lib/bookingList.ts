@@ -70,6 +70,13 @@ function countBookings(agencyId: string, kind: BookingKind, filter: Record<strin
   }
 }
 
+// Every booking that matches the search, not just one page.
+export async function getBookingsForExport(agencyId: string, kind: BookingKind, q: string) {
+  const bookings = await loadBookings(agencyId, kind, searchFilter(kind, q));
+  const paid = await loadPaid(agencyId, bookings);
+  return bookings.map((b) => ({ ...b, paid: paid(b) }));
+}
+
 export async function getBookingList(agencyId: string, kind: BookingKind, q: string, page: number) {
   const filter = searchFilter(kind, q);
   const [total, bookings, agency] = await Promise.all([

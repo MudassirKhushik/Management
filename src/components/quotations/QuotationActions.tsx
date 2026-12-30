@@ -38,7 +38,7 @@ export function QuotationActions({ quote, agencyName, shareKey, waNumber, canBoo
   return (
     <div className="flex items-center justify-end gap-1">
       {canBook && (
-        <Link href={`/portal/travelers/add?quotation=${quote.id}`} className="mr-1 whitespace-nowrap rounded-lg bg-ink px-3 py-2 text-sm font-semibold text-white hover:bg-brand">
+        <Link href={`/portal/travelers/add?quotation=${quote.id}`} className="mr-1 whitespace-nowrap rounded-lg bg-brand px-3 py-2 text-sm font-semibold text-white hover:opacity-90">
           Make booking
         </Link>
       )}

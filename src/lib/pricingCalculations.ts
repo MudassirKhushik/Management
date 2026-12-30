@@ -135,6 +135,9 @@ export function calculatePackageLineItems(
   return [...hotelLines, ...transportLines, ...flightLines, ...visaLines];
 }
 
+// To whole paisas. 15 digits first, as Postgres does: 1.005 * 100 is 100.49999999999999.
+export const round2 = (n: number) => Math.round(Number((n * 100).toPrecision(15))) / 100;
+
 // ---------- Footer math: tax, net total, profit ----------
 
 export type FooterCalcInput = {
@@ -158,9 +161,9 @@ export function calculateFooterTotals(input: FooterCalcInput): FooterCalcResult 
   const vatPercent = input.vatPercent || 0;
 
   const afterDiscount = input.grossSelling - discount;
-  const taxAmount = afterDiscount * (vatPercent / 100);
-  const netTotal = afterDiscount + taxAmount;
-  const profit = netTotal - input.grossBuying;
+  const taxAmount = round2((afterDiscount * vatPercent) / 100);
+  const netTotal = round2(afterDiscount + taxAmount);
+  const profit = round2(netTotal - input.grossBuying);
 
   return {
     grossBuying: input.grossBuying,
@@ -196,7 +199,7 @@ export function calculateRemainingBalance(netTotal: number, payments: PaymentFor
 // No manual "Cancelled" state — a booking that needs cancelling gets
 // deleted. Only three states: Pending, Partially Paid, Paid.
 export function computeAutoPaymentStatus(totalPaid: number, netTotal: number): string {
-  // 0.005 tolerance: money is stored as floating point, so 99.99999999 must still count as paid.
+  // 0.005 tolerance: sums in JavaScript can end up as 99.99999999, which must still count as paid.
   if (netTotal > 0 && totalPaid + 0.005 >= netTotal) return "Paid";
   if (totalPaid > 0) return "Partially Paid";
   return "Pending";

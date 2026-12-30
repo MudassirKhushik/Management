@@ -94,3 +94,6 @@ export const IconAgent = () => (
 export const IconCancelled = () => (
   <svg {...p}><circle cx="12" cy="12" r="9" /><path d="m9 9 6 6m0-6-6 6" /></svg>
 );
+export const IconExcel = () => (
+  <svg {...p}><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M3 10h18M3 15h18M10 4v16" /></svg>
+);

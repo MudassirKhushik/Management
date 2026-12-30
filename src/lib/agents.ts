@@ -4,11 +4,10 @@
 import { loadAllBookings } from "@/src/lib/bookings";
 import { BOOKING_KINDS } from "@/src/lib/bookingKinds";
 import { termsText } from "@/src/lib/commission";
+import { round2 } from "@/src/lib/pricingCalculations";
 import { prisma } from "@/src/lib/prisma";
 import { toDay, todayInPakistan } from "@/src/lib/subscription";
 import type { VendorLedgerEntry } from "@/src/lib/vendorHelpers";
-
-const round2 = (n: number) => Math.round(n * 100) / 100;
 
 export async function getAgentList(agencyId: string) {
   const [agents, bookings, payments] = await Promise.all([

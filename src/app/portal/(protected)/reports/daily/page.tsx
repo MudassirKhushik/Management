@@ -1,3 +1,4 @@
+import { ExcelButton } from "@/src/components/portal/ExcelButton";
 import { BOOKING_KINDS } from "@/src/lib/bookingKinds";
 import { getArrivals } from "@/src/lib/dashboard";
 import { formatPKR } from "@/src/lib/formatMoney";
@@ -22,6 +23,7 @@ export default async function DailyReport({ searchParams }: { searchParams: Repo
   return (
     <ReportPage
       agencyId={agencyId}
+      excel={<ExcelButton what="daily" query={{ date }} />}
       title="Daily report"
       period={longDate(date)}
       controls={<DateControls><DateField label="Date" name="date" value={date} max={todayInPakistan()} /></DateControls>}
