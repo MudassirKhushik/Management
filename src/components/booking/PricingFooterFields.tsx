@@ -199,7 +199,7 @@ export default function PricingFooterFields({
         <StatBox label="Net Total" value={formatAmount(totals.netTotal)} accent />
         {showProfit && <StatBox label="Profit (Staff Only)" value={formatAmount(totals.profit)} accent />}
 
-        {isAddMode ? (
+        {onInitialPaidAmountChange ? (
           // Add mode: staff can type the first payment right here — a real
           // Payment record gets created right after the booking is saved.
           <div className="rounded-lg border border-ink/10 bg-paper px-3 py-2.5">
@@ -212,7 +212,7 @@ export default function PricingFooterFields({
               className="w-full bg-transparent text-sm font-bold text-ink focus:outline-none"
               placeholder="0.00"
               value={initialPaidAmount}
-              onChange={(e) => onInitialPaidAmountChange?.(e.target.value)}
+              onChange={(e) => onInitialPaidAmountChange(e.target.value)}
             />
           </div>
         ) : (

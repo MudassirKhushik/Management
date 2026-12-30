@@ -5,12 +5,13 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import QuickPaymentForm, { type QuickPaymentPayload } from "@/src/components/booking/QuickPaymentForm";
 import { IconAction } from "@/src/components/portal/IconAction";
-import { IconCash, IconEdit, IconEye, IconInvoice, IconTrash, IconVoucher } from "@/src/components/portal/NavIcons";
+import { IconCash, IconChat, IconCopy, IconEdit, IconEye, IconInvoice, IconTrash, IconVoucher } from "@/src/components/portal/NavIcons";
 import { EmptyState, PaymentBadge } from "@/src/components/portal/ui";
 import { BOOKING_KINDS, type BookingKind } from "@/src/lib/bookingKinds";
 import type { BookingListRow } from "@/src/lib/bookingList";
 import { formatPKR } from "@/src/lib/formatMoney";
 import { sendJson } from "@/src/lib/sendJson";
+import { SendOnWhatsApp } from "./SendOnWhatsApp";
 
 const ITEMS_SHOWN = 2;
 
@@ -18,7 +19,7 @@ type Props = { kind: BookingKind; rows: BookingListRow[]; searching: boolean; ch
 
 export function BookingTable({ kind, rows, searching, children }: Props) {
   const router = useRouter();
-  const [payingId, setPayingId] = useState<string | null>(null);
+  const [open, setOpen] = useState<{ id: string; panel: "pay" | "chat" } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const { name, path, api } = BOOKING_KINDS[kind];
@@ -28,7 +29,7 @@ export function BookingTable({ kind, rows, searching, children }: Props) {
     setError("");
     try {
       await action();
-      setPayingId(null);
+      setOpen(null);
       router.refresh();
     } catch (err) {
       setError((err as Error).message);
@@ -36,6 +37,9 @@ export function BookingTable({ kind, rows, searching, children }: Props) {
       setBusy(false);
     }
   }
+
+  const isOpen = (id: string, panel: "pay" | "chat") => open?.id === id && open.panel === panel;
+  const toggle = (id: string, panel: "pay" | "chat") => setOpen(isOpen(id, panel) ? null : { id, panel });
 
   const pay = (id: string, payment: QuickPaymentPayload) =>
     run(() => sendJson("/api/payments", "POST", { bookingType: kind, bookingId: id, ...payment }));
@@ -86,6 +90,7 @@ export function BookingTable({ kind, rows, searching, children }: Props) {
                       {b.items.length > ITEMS_SHOWN && (
                         <span className="block text-gray-600">and {b.items.length - ITEMS_SHOWN} more</span>
                       )}
+                      {b.warnings.map((w, i) => <span key={i} className="block font-semibold text-red-700">{w}</span>)}
                       {b.vendors.length > 0 && <span className="block text-gray-600">Vendor: {b.vendors.join(", ")}</span>}
                     </td>
                     <td className="whitespace-nowrap text-right font-medium tabular-nums text-ink">{formatPKR(b.sales)}</td>
@@ -100,17 +105,24 @@ export function BookingTable({ kind, rows, searching, children }: Props) {
                       <span className="mt-1.5 block"><PaymentBadge status={b.paymentStatus} /></span>
                     </td>
                     <td>
-                      <div className="-my-1.5 flex justify-end">
-                        <IconAction label="Record payment" onClick={() => setPayingId(payingId === b.id ? null : b.id)}><IconCash /></IconAction>
+                      <div className="-my-1.5 ml-auto grid w-32 grid-cols-4">
+                        <IconAction label="Record payment" onClick={() => toggle(b.id, "pay")}><IconCash /></IconAction>
+                        <IconAction label="Send on WhatsApp" onClick={() => toggle(b.id, "chat")}><IconChat /></IconAction>
                         <IconAction label="View" href={`${path}/${b.id}/view`}><IconEye /></IconAction>
                         <IconAction label="Edit" href={`${path}/${b.id}/edit`}><IconEdit /></IconAction>
+                        <IconAction label="Copy booking" href={`${path}/${b.id}/edit?copy=1`}><IconCopy /></IconAction>
                         <IconAction label="Invoice PDF" href={`${api}/${b.id}/pdf?type=invoice`} newTab><IconInvoice /></IconAction>
                         <IconAction label="Voucher PDF" href={`${api}/${b.id}/pdf?type=voucher`} newTab><IconVoucher /></IconAction>
                         <IconAction label="Delete" onClick={() => remove(b)} disabled={busy}><IconTrash /></IconAction>
                       </div>
                     </td>
                   </tr>
-                  {payingId === b.id && (
+                  {isOpen(b.id, "chat") && (
+                    <tr className="border-t border-ink/10 bg-paper">
+                      <td colSpan={7} className="px-5 py-4"><SendOnWhatsApp kind={kind} row={b} /></td>
+                    </tr>
+                  )}
+                  {isOpen(b.id, "pay") && (
                     <tr className="border-t border-ink/10 bg-paper">
                       <td colSpan={7} className="px-5 py-4">
                         <QuickPaymentForm compact currency={b.currency} saving={busy} onSubmit={(p) => pay(b.id, p)} />

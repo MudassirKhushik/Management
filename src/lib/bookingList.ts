@@ -3,6 +3,9 @@
 
 import { prisma } from "@/src/lib/prisma";
 import { loadBookings, loadPaid } from "@/src/lib/bookings";
+import { clientWhatsApp } from "@/src/lib/clientMessages";
+import { expiryNote } from "@/src/lib/expiry";
+import { voucherKey } from "@/src/lib/voucherAccess";
 import type { BookingKind } from "@/src/lib/bookingKinds";
 
 export const PAGE_SIZE = 25;
@@ -22,6 +25,9 @@ export type BookingListRow = {
   sales: number; // PKR
   profit: number; // PKR
   remaining: number; // booking currency
+  warnings: string[];
+  waNumber: string; // "" = not known
+  voucherKey: string | null; // opens the voucher without a login
 };
 
 function searchFilter(kind: BookingKind, q: string): Record<string, unknown> {
@@ -64,9 +70,10 @@ function countBookings(agencyId: string, kind: BookingKind, filter: Record<strin
 
 export async function getBookingList(agencyId: string, kind: BookingKind, q: string, page: number) {
   const filter = searchFilter(kind, q);
-  const [total, bookings] = await Promise.all([
+  const [total, bookings, agency] = await Promise.all([
     countBookings(agencyId, kind, filter),
     loadBookings(agencyId, kind, filter, { skip: (page - 1) * PAGE_SIZE, take: PAGE_SIZE }),
+    prisma.agency.findUnique({ where: { id: agencyId }, select: { whatsappNumber: true } }),
   ]);
   const paid = await loadPaid(agencyId, bookings);
 
@@ -85,6 +92,9 @@ export async function getBookingList(agencyId: string, kind: BookingKind, q: str
     sales: b.sales,
     profit: b.profit,
     remaining: Math.max(0, b.net - paid(b)),
+    warnings: b.lines.flatMap((l) => expiryNote(l.label, l.expiryDate ?? null) ?? []),
+    waNumber: clientWhatsApp(b.mobileNo, agency?.whatsappNumber ?? null),
+    voucherKey: voucherKey(agencyId, kind, b.id),
   }));
   return { rows, total };
 }

@@ -20,6 +20,7 @@ export type BookingLine = {
   vendorName: string | null;
   buying: number; // in the booking's billing currency
   selling: number;
+  expiryDate?: Date | null; // visas only
 };
 
 export type Booking = {
@@ -102,6 +103,7 @@ const visaLine = (row: VisaRow): BookingLine => ({
   vendorName: row.vendor?.name ?? null,
   buying: row.buyingCost,
   selling: row.sellingPrice,
+  expiryDate: row.expiryDate,
 });
 
 type Header = {

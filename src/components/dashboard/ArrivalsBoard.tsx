@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { secondaryButton } from "@/src/components/portal/ui";
+import { scheduleMessage, whatsAppUrl } from "@/src/lib/clientMessages";
 import type { ArrivalEvent } from "@/src/lib/dashboard";
 import { KindIcon } from "./bookingTypes";
 import { Panel } from "@/src/components/portal/Panel";
@@ -20,10 +22,11 @@ export function ArrivalsBoard({ events, today, tomorrow, upcomingDays }: Props) 
   const [tab, setTab] = useState("Today");
   const [search, setSearch] = useState("");
 
+  const LATER = `Next ${upcomingDays} days`;
   const tabs: Record<string, ArrivalEvent[]> = {
     Today: events.filter((e) => e.date === today),
     Tomorrow: events.filter((e) => e.date === tomorrow),
-    [`Next ${upcomingDays} days`]: events.filter((e) => e.date > tomorrow),
+    [LATER]: events.filter((e) => e.date > tomorrow),
   };
   const query = search.trim().toLowerCase();
   const visible = tabs[tab].filter((e) => `${e.guestName} ${e.detail}`.toLowerCase().includes(query));
@@ -95,6 +98,18 @@ export function ArrivalsBoard({ events, today, tomorrow, upcomingDays }: Props) 
               </li>
             ))}
           </ul>
+          {tab !== LATER && !query && (
+            <div className="border-t border-ink/10 px-5 py-3">
+              <a
+                href={whatsAppUrl("", scheduleMessage(`${tab}, ${formatDay(tab === "Today" ? today : tomorrow)}`, visible))}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={secondaryButton}
+              >
+                Send this list on WhatsApp
+              </a>
+            </div>
+          )}
         </>
       )}
     </Panel>

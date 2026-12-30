@@ -3,9 +3,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useRouter, useParams } from "next/navigation";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import GlobalHeaderFields from "@/src/components/booking/GlobalHeaderFields";
 import PricingFooterFields from "@/src/components/booking/PricingFooterFields";
+import { CopyNote } from "@/src/components/booking/CopyNote";
 import PaymentHistorySection from "@/src/components/booking/PaymentHistorySection";
 import FlightSegmentFields from "@/src/components/booking/FlightSegmentFields";
 import Spinner from "@/src/components/ui/Spinner";
@@ -35,6 +36,8 @@ export default function EditPackageBookingPage() {
   const router = useRouter();
   const params = useParams();
   const id = params.id as string;
+  // "?copy=1": the same form filled from this booking, saved as a new one.
+  const copying = useSearchParams().get("copy") === "1";
 
   const [header, setHeader] = useState<GlobalHeaderData>(emptyGlobalHeader);
   const [footer, setFooter] = useState<FooterData>(emptyFooterData);
@@ -67,7 +70,7 @@ export default function EditPackageBookingPage() {
           guestName: data.guestName,
           nationality: data.nationality,
           mobileNo: data.mobileNo || "",
-          referenceNo: data.referenceNo || "",
+          referenceNo: copying ? "" : data.referenceNo || "",
           currency: data.currency,
         });
         setFooter({
@@ -98,7 +101,7 @@ export default function EditPackageBookingPage() {
               children: h.children,
               infants: h.infants,
               mealPlan: h.mealPlan || "",
-              confirmationNo: h.confirmationNo || "",
+              confirmationNo: copying ? "" : h.confirmationNo || "",
               buyingRatePerNight: h.buyingRatePerNight,
               sellingRatePerNight: h.sellingRatePerNight,
             }))
@@ -122,7 +125,7 @@ export default function EditPackageBookingPage() {
         }
         if (data.flightSegments?.length) {
           setFlightSegments(
-            data.flightSegments.map(flightRowFrom)
+            data.flightSegments.map(flightRowFrom).map((f: FlightRow) => (copying ? { ...f, pnr: "" } : f))
           );
         }
         if (data.visaEntries?.length) {
@@ -150,7 +153,7 @@ export default function EditPackageBookingPage() {
       }
     }
     loadBooking();
-  }, [id]);
+  }, [id, copying]);
 
   const rate = parseFloat(exchangeRate) || 1;
 
@@ -182,8 +185,8 @@ export default function EditPackageBookingPage() {
 
     setSaving(true);
     try {
-      const res = await fetch(`/api/travelers/${id}`, {
-        method: "PUT",
+      const res = await fetch(copying ? "/api/travelers" : `/api/travelers/${id}`, {
+        method: copying ? "POST" : "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           ...header,
@@ -217,7 +220,8 @@ export default function EditPackageBookingPage() {
 
   return (
     <div className="mx-auto w-full max-w-7xl p-4 md:p-8">
-      <h1 className="mb-6 text-2xl font-semibold tracking-tight text-ink">Edit Package Booking</h1>
+      <h1 className="mb-6 text-2xl font-semibold tracking-tight text-ink">{copying ? "Copy" : "Edit"} Package Booking</h1>
+      {copying && <CopyNote />}
 
       <form onSubmit={handleSubmit} className="space-y-5">
         <GlobalHeaderFields
@@ -359,7 +363,7 @@ export default function EditPackageBookingPage() {
           onChange={(field, value) => setFooter((f) => ({ ...f, [field]: value }))}
           grossBuying={grossBuying}
           grossSelling={grossSelling}
-          bookingId={id}
+          bookingId={copying ? undefined : id}
           bookingType="package"
         />
 
@@ -371,18 +375,20 @@ export default function EditPackageBookingPage() {
           style={{ backgroundColor: "var(--brand)" }}
           disabled={saving}
         >
-          {saving ? "Saving..." : "Save Changes"}
+          {saving ? "Saving..." : copying ? "Save as New Booking" : "Save Changes"}
         </button>
       </form>
 
-      <div className="mt-5">
+      {!copying && (
+        <div className="mt-5">
         <PaymentHistorySection
           bookingType="package"
           bookingId={id}
           netTotal={totals.netTotal}
           currency={header.currency}
         />
-      </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { CopyNote } from "@/src/components/booking/CopyNote";
 import FlightSegmentFields from "@/src/components/booking/FlightSegmentFields";
 import GlobalHeaderFields from "@/src/components/booking/GlobalHeaderFields";
 import PaymentHistorySection from "@/src/components/booking/PaymentHistorySection";
@@ -14,35 +15,37 @@ import { sendJson } from "@/src/lib/sendJson";
 import { emptyFooterData, emptyGlobalHeader, type FooterData, type GlobalHeaderData } from "@/src/lib/sharedBookingFields";
 import { todayInPakistan } from "@/src/lib/subscription";
 
-// Adds a flight booking, or edits one when `id` is given.
-export function FlightBookingForm({ id }: { id?: string }) {
+// Adds a flight booking, or edits one when `id` is given. With `copyId` the form
+// starts filled from that booking and saves a new one.
+export function FlightBookingForm({ id, copyId }: { id?: string; copyId?: string }) {
+  const sourceId = id ?? copyId;
   const router = useRouter();
   const [header, setHeader] = useState<GlobalHeaderData>({ ...emptyGlobalHeader, currency: "PKR" });
   const [footer, setFooter] = useState<FooterData>(emptyFooterData);
   const [showBreakdown, setShowBreakdown] = useState(false);
-  const [segments, setSegments] = useState<FlightRow[]>(() => (id ? [] : [emptyFlightRow()]));
+  const [segments, setSegments] = useState<FlightRow[]>(() => (sourceId ? [] : [emptyFlightRow()]));
   const [paidNow, setPaidNow] = useState("");
   const [bankAccountId, setBankAccountId] = useState("");
-  const [loading, setLoading] = useState(!!id);
+  const [loading, setLoading] = useState(!!sourceId);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
   useEffect(() => {
-    if (!id) return;
-    fetch(`/api/flight-bookings/${id}`)
+    if (!sourceId) return;
+    fetch(`/api/flight-bookings/${sourceId}`)
       .then((res) => (res.ok ? res.json() : Promise.reject(new Error("Could not load this booking."))))
       .then((b) => {
         setHeader({
           agentName: b.agentName, guestName: b.guestName, nationality: b.nationality,
-          mobileNo: b.mobileNo || "", referenceNo: b.referenceNo || "", currency: b.currency,
+          mobileNo: b.mobileNo || "", referenceNo: copyId ? "" : b.referenceNo || "", currency: b.currency,
         });
         setFooter({ discount: b.discount, vatPercent: b.vatPercent, paymentType: b.paymentType || "", note: b.note || "" });
         setShowBreakdown(b.showBreakdown);
-        setSegments(b.segments.map(flightRowFrom));
+        setSegments(b.segments.map(flightRowFrom).map((f: FlightRow) => (copyId ? { ...f, pnr: "" } : f)));
       })
       .catch((err: Error) => setError(err.message))
       .finally(() => setLoading(false));
-  }, [id]);
+  }, [sourceId, copyId]);
 
   const { grossBuying, grossSelling } = sumLineItems(
     segments.map(calculateFlightSegmentTotals).map((t) => ({ buyingCost: t.buyingTotal, sellingPrice: t.sellingTotal }))
@@ -74,11 +77,12 @@ export function FlightBookingForm({ id }: { id?: string }) {
   }
 
   if (loading) return <Spinner label="Loading booking..." />;
-  if (id && segments.length === 0 && error) return <p className="p-8 text-red-700">{error}</p>;
+  if (sourceId && segments.length === 0 && error) return <p className="p-8 text-red-700">{error}</p>;
 
   return (
     <PageBody>
-      <PageHeader title={id ? "Edit Flight Booking" : "Add Flight Booking"} />
+      <PageHeader title={`${id ? "Edit" : copyId ? "Copy" : "Add"} Flight Booking`} />
+      {copyId && <CopyNote />}
       <form onSubmit={save} className="space-y-5">
         <GlobalHeaderFields value={header} onChange={(field, value) => setHeader((h) => ({ ...h, [field]: value }))} />
 
@@ -128,7 +132,7 @@ export function FlightBookingForm({ id }: { id?: string }) {
 
         {error && <p role="alert" className="text-sm font-medium text-red-700">{error}</p>}
         <button disabled={saving} className="w-full rounded-lg bg-brand py-3 font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-50">
-          {saving ? "Saving..." : id ? "Save Changes" : "Save Flight Booking"}
+          {saving ? "Saving..." : id ? "Save Changes" : copyId ? "Save as New Booking" : "Save Flight Booking"}
         </button>
       </form>
       {id && <PaymentHistorySection bookingType="flight" bookingId={id} netTotal={netTotal} currency="PKR" />}

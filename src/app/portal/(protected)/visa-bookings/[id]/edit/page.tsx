@@ -3,9 +3,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useRouter, useParams } from "next/navigation";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import GlobalHeaderFields from "@/src/components/booking/GlobalHeaderFields";
 import PricingFooterFields from "@/src/components/booking/PricingFooterFields";
+import { CopyNote } from "@/src/components/booking/CopyNote";
 import PaymentHistorySection from "@/src/components/booking/PaymentHistorySection";
 import VendorSelect from "@/src/components/booking/VendorSelect";
 import Spinner from "@/src/components/ui/Spinner";
@@ -26,6 +27,8 @@ export default function EditVisaBookingPage() {
   const router = useRouter();
   const params = useParams();
   const id = params.id as string;
+  // "?copy=1": the same form filled from this booking, saved as a new one.
+  const copying = useSearchParams().get("copy") === "1";
 
   const [header, setHeader] = useState<GlobalHeaderData>(emptyGlobalHeader);
   const [footer, setFooter] = useState<FooterData>(emptyFooterData);
@@ -47,7 +50,7 @@ export default function EditVisaBookingPage() {
           guestName: data.guestName,
           nationality: data.nationality,
           mobileNo: data.mobileNo || "",
-          referenceNo: data.referenceNo || "",
+          referenceNo: copying ? "" : data.referenceNo || "",
           currency: data.currency,
         });
         setFooter({
@@ -80,7 +83,7 @@ export default function EditVisaBookingPage() {
       }
     }
     loadBooking();
-  }, [id]);
+  }, [id, copying]);
 
   function updateRow(rowId: string, field: keyof VisaRow, value: string | number) {
     setEntries((rows) => rows.map((row) => (row.id === rowId ? { ...row, [field]: value } : row)));
@@ -107,8 +110,8 @@ export default function EditVisaBookingPage() {
     setError("");
     setSaving(true);
     try {
-      const res = await fetch(`/api/visa-bookings/${id}`, {
-        method: "PUT",
+      const res = await fetch(copying ? "/api/visa-bookings" : `/api/visa-bookings/${id}`, {
+        method: copying ? "POST" : "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ ...header, ...footer, showBreakdown, entries }),
       });
@@ -129,7 +132,8 @@ export default function EditVisaBookingPage() {
 
   return (
     <div className="mx-auto w-full max-w-7xl p-4 md:p-8">
-      <h1 className="mb-6 text-2xl font-semibold tracking-tight text-ink">Edit Visa Booking</h1>
+      <h1 className="mb-6 text-2xl font-semibold tracking-tight text-ink">{copying ? "Copy" : "Edit"} Visa Booking</h1>
+      {copying && <CopyNote />}
 
       <form onSubmit={handleSubmit} className="space-y-5">
         <GlobalHeaderFields
@@ -297,7 +301,7 @@ export default function EditVisaBookingPage() {
           onChange={(field, value) => setFooter((f) => ({ ...f, [field]: value }))}
           grossBuying={grossBuying}
           grossSelling={grossSelling}
-          bookingId={id}
+          bookingId={copying ? undefined : id}
           bookingType="visa"
         />
 
@@ -309,18 +313,20 @@ export default function EditVisaBookingPage() {
           style={{ backgroundColor: "var(--brand)" }}
           disabled={saving}
         >
-          {saving ? "Saving..." : "Save Changes"}
+          {saving ? "Saving..." : copying ? "Save as New Booking" : "Save Changes"}
         </button>
       </form>
 
-      <div className="mt-5">
+      {!copying && (
+        <div className="mt-5">
         <PaymentHistorySection
           bookingType="visa"
           bookingId={id}
           netTotal={totals.netTotal}
           currency={header.currency}
         />
-      </div>
+        </div>
+      )}
     </div>
   );
 }

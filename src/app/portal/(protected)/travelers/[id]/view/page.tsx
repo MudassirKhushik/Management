@@ -16,6 +16,7 @@ import {
   calculateFooterTotals,
 } from "@/src/lib/pricingCalculations";
 import PaymentHistorySection from "@/src/components/booking/PaymentHistorySection";
+import { VisaExpiry } from "@/src/components/booking/VisaExpiry";
 import Spinner from "@/src/components/ui/Spinner";
 
 type Booking = {
@@ -283,7 +284,7 @@ export default function ViewPackageBookingPage() {
                 <span>Company: {e.companyName || "—"}</span>
                 <span>Processing: {e.processingType || "—"}</span>
                 <span>Submitted: {formatDateDDMMYYYY(e.submissionDate) || "—"}</span>
-                <span>Expires: {formatDateDDMMYYYY(e.expiryDate) || "—"}</span>
+                <VisaExpiry date={e.expiryDate} />
                 <span>Buy Total: {formatAmount(e.buyingCost)}</span>
                 <span>Sell Total: {formatAmount(e.sellingPrice)}</span>
               </div>

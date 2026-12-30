@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useRouter, useParams } from "next/navigation";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import GlobalHeaderFields from "@/src/components/booking/GlobalHeaderFields";
 import PricingFooterFields from "@/src/components/booking/PricingFooterFields";
+import { CopyNote } from "@/src/components/booking/CopyNote";
 import PaymentHistorySection from "@/src/components/booking/PaymentHistorySection";
 import VendorSelect from "@/src/components/booking/VendorSelect";
 import Spinner from "@/src/components/ui/Spinner";
@@ -24,6 +25,8 @@ export default function EditTransportBookingPage() {
   const router = useRouter();
   const params = useParams();
   const id = params.id as string;
+  // "?copy=1": the same form filled from this booking, saved as a new one.
+  const copying = useSearchParams().get("copy") === "1";
 
   const [header, setHeader] = useState<GlobalHeaderData>(emptyGlobalHeader);
   const [footer, setFooter] = useState<FooterData>(emptyFooterData);
@@ -45,7 +48,7 @@ export default function EditTransportBookingPage() {
           guestName: data.guestName,
           nationality: data.nationality,
           mobileNo: data.mobileNo || "",
-          referenceNo: data.referenceNo || "",
+          referenceNo: copying ? "" : data.referenceNo || "",
           currency: data.currency,
         });
         setFooter({
@@ -77,7 +80,7 @@ export default function EditTransportBookingPage() {
       }
     }
     loadBooking();
-  }, [id]);
+  }, [id, copying]);
 
   function updateRow(rowId: string, field: keyof TransportRow, value: string | number) {
     setSegments((rows) => rows.map((row) => (row.id === rowId ? { ...row, [field]: value } : row)));
@@ -104,8 +107,8 @@ export default function EditTransportBookingPage() {
     setError("");
     setSaving(true);
     try {
-      const res = await fetch(`/api/transport-bookings/${id}`, {
-        method: "PUT",
+      const res = await fetch(copying ? "/api/transport-bookings" : `/api/transport-bookings/${id}`, {
+        method: copying ? "POST" : "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ ...header, ...footer, showBreakdown, segments }),
       });
@@ -126,7 +129,8 @@ export default function EditTransportBookingPage() {
 
   return (
     <div className="mx-auto w-full max-w-7xl p-4 md:p-8">
-      <h1 className="mb-6 text-2xl font-semibold tracking-tight text-ink">Edit Transport Booking</h1>
+      <h1 className="mb-6 text-2xl font-semibold tracking-tight text-ink">{copying ? "Copy" : "Edit"} Transport Booking</h1>
+      {copying && <CopyNote />}
 
       <form onSubmit={handleSubmit} className="space-y-5">
         <GlobalHeaderFields
@@ -287,7 +291,7 @@ export default function EditTransportBookingPage() {
           onChange={(field, value) => setFooter((f) => ({ ...f, [field]: value }))}
           grossBuying={grossBuying}
           grossSelling={grossSelling}
-          bookingId={id}
+          bookingId={copying ? undefined : id}
           bookingType="transport"
         />
 
@@ -299,18 +303,20 @@ export default function EditTransportBookingPage() {
           style={{ backgroundColor: "var(--brand)" }}
           disabled={saving}
         >
-          {saving ? "Saving..." : "Save Changes"}
+          {saving ? "Saving..." : copying ? "Save as New Booking" : "Save Changes"}
         </button>
       </form>
 
-      <div className="mt-5">
+      {!copying && (
+        <div className="mt-5">
         <PaymentHistorySection
           bookingType="transport"
           bookingId={id}
           netTotal={totals.netTotal}
           currency={header.currency}
         />
-      </div>
+        </div>
+      )}
     </div>
   );
 }

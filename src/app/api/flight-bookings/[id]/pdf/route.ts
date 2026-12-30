@@ -2,7 +2,7 @@ export const runtime = "nodejs";
 
 import { NextResponse } from "next/server";
 import { prisma } from "@/src/lib/prisma";
-import { auth } from "../../../../../../auth";
+import { pdfAgencyId } from "@/src/lib/voucherAccess";
 import { renderToBuffer } from "@react-pdf/renderer";
 import { FlightBookingDocument } from "@/src/lib/pdf/FlightBookingDocument";
 import React from "react";
@@ -11,12 +11,12 @@ import { voucherQr } from "@/src/lib/voucherQr";
 type RouteParams = { params: Promise<{ id: string }> };
 
 export async function GET(req: Request, { params }: RouteParams) {
-  const session = await auth();
-  if (!session?.user?.agencyId) {
+  const { id } = await params;
+  const agencyId = await pdfAgencyId(req, "flight", id);
+  if (!agencyId) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const { id } = await params;
   const { searchParams } = new URL(req.url);
   const variant: "invoice" | "voucher" = searchParams.get("type") === "voucher" ? "voucher" : "invoice";
 
@@ -25,12 +25,12 @@ export async function GET(req: Request, { params }: RouteParams) {
     include: { segments: { include: { vendor: true } } },
   });
 
-  if (!booking || booking.agencyId !== session.user.agencyId) {
+  if (!booking || booking.agencyId !== agencyId) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
 
   const agency = await prisma.agency.findUnique({
-    where: { id: session.user.agencyId },
+    where: { id: agencyId },
     include: { bankAccounts: { orderBy: { position: "asc" } } },
   });
   if (!agency) {
