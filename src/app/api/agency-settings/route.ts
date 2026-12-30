@@ -3,7 +3,7 @@
 import { NextResponse } from "next/server";
 import { auth } from "../../../../auth";
 import { prisma } from "@/src/lib/prisma";
-import { routeError } from "@/src/lib/validation";
+import { BadRequestError, routeError } from "@/src/lib/validation";
 import { readWhatsApp } from "@/src/lib/whatsapp";
 
 export async function GET() {
@@ -50,8 +50,8 @@ export async function GET() {
   });
 }
 
-// PUT — the singular policy fields only. Bank accounts have their own
-// dedicated routes (/api/bank-accounts) since there can be several of them.
+// PUT — the singular policy fields only, all of them at once (a missing one is cleared).
+// Bank accounts have their own routes (/api/bank-accounts) since there can be several of them.
 export async function PUT(request: Request) {
   const session = await auth();
   if (!session?.user?.agencyId) {
@@ -59,14 +59,6 @@ export async function PUT(request: Request) {
   }
 
   const body = await request.json();
-
-  // undefined = field not sent, so Prisma leaves the saved number unchanged
-  let whatsappNumber: string | null | undefined;
-  try {
-    if (body.whatsappNumber !== undefined) whatsappNumber = readWhatsApp(body.whatsappNumber);
-  } catch (error) {
-    return routeError(error, "agency-settings PUT");
-  }
 
   const updated = await prisma.agency.update({
     where: { id: session.user.agencyId },
@@ -82,9 +74,28 @@ export async function PUT(request: Request) {
       makkahContact: body.makkahContact || null,
       madinahContact: body.madinahContact || null,
       hotlineContact: body.hotlineContact || null,
-      whatsappNumber,
     },
   });
 
   return NextResponse.json(updated);
+}
+
+// PATCH — only the WhatsApp number; every other setting stays as it is.
+export async function PATCH(request: Request) {
+  const session = await auth();
+  if (!session?.user?.agencyId) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+  try {
+    const body = await request.json();
+    if (typeof body.whatsappNumber !== "string") throw new BadRequestError("WhatsApp number is missing.");
+    const { whatsappNumber } = await prisma.agency.update({
+      where: { id: session.user.agencyId },
+      data: { whatsappNumber: readWhatsApp(body.whatsappNumber) },
+      select: { whatsappNumber: true },
+    });
+    return NextResponse.json({ whatsappNumber });
+  } catch (error) {
+    return routeError(error, "agency-settings PATCH");
+  }
 }

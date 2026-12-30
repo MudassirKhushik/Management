@@ -2,7 +2,7 @@
 // Browser helper: sends JSON and turns a failed request into an Error that
 // carries the server's own explanation.
 
-export async function sendJson<T = unknown>(url: string, method: "POST" | "PUT" | "DELETE", body?: unknown): Promise<T> {
+export async function sendJson<T = unknown>(url: string, method: "POST" | "PUT" | "PATCH" | "DELETE", body?: unknown): Promise<T> {
   let res: Response;
   try {
     res = await fetch(url, {

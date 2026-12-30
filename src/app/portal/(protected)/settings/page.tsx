@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import ImageUploadGrid from "@/src/components/settings/ImageUploadGrid";
 import SingleImageUploader from "@/src/components/settings/SingleImageUploader";
+import WhatsAppSetting from "@/src/components/settings/WhatsAppSetting";
 
 const inputClass =
   "w-full border bg-white text-sm";
@@ -250,7 +251,6 @@ export default function AgencySettingsPage() {
           makkahContact: settings.makkahContact,
           madinahContact: settings.madinahContact,
           hotlineContact: settings.hotlineContact,
-          whatsappNumber: settings.whatsappNumber,
         }),
       });
       const data = await res.json().catch(() => ({}));
@@ -358,27 +358,11 @@ export default function AgencySettingsPage() {
           </button>
         </SectionCard>
 
-        <form onSubmit={handleSavePolicies} className="space-y-5">
-          <SectionCard title="WhatsApp">
-            <label htmlFor="whatsapp" className={labelClass}>WhatsApp Number</label>
-            <input
-              id="whatsapp"
-              type="tel"
-              className={inputClass}
-              placeholder="Enter number with country code"
-              value={settings.whatsappNumber || ""}
-              onChange={(e) => updateField("whatsappNumber", e.target.value)}
-            />
-            <p className="mt-1.5 text-xs text-gray-600">
-              Shown on your website and opened by its WhatsApp button. Leave it empty to hide the button.
-            </p>
-            {settings.whatsappNumber?.trim().startsWith("0") && !settings.whatsappNumber.trim().startsWith("00") && (
-              <p className="mt-1 text-xs font-medium text-amber-800">
-                This number has no country code, so WhatsApp may not open it for visitors.
-              </p>
-            )}
-          </SectionCard>
+        <SectionCard title="WhatsApp">
+          <WhatsAppSetting saved={settings.whatsappNumber} />
+        </SectionCard>
 
+        <form onSubmit={handleSavePolicies} className="space-y-5">
           <SectionCard title="Agency Info">
             <p className="text-xs text-gray-600 mb-3">
               Shown on Invoice/Voucher documents — Address at the bottom, Branches under the
