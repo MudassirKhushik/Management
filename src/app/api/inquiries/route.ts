@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { planHas } from "@/src/lib/plans";
 import { prisma } from "@/src/lib/prisma";
 import { BadRequestError, routeError, str } from "@/src/lib/validation";
 
@@ -19,9 +20,9 @@ export async function POST(req: Request) {
 
     const pkg = await prisma.package.findUnique({
       where: { id: str(body.packageId) },
-      select: { id: true, agencyId: true, agency: { select: { isActive: true, publicSiteEnabled: true } } },
+      select: { id: true, agencyId: true, agency: { select: { isActive: true, publicSiteEnabled: true, plan: true } } },
     });
-    if (!pkg?.agency.isActive || !pkg.agency.publicSiteEnabled) {
+    if (!pkg?.agency.isActive || !pkg.agency.publicSiteEnabled || !planHas(pkg.agency.plan, "website")) {
       return NextResponse.json({ error: "This package is no longer available." }, { status: 404 });
     }
 

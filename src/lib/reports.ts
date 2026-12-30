@@ -21,7 +21,7 @@ const sum = <T,>(rows: T[], value: (row: T) => number) => rows.reduce((total, ro
 
 export async function getPeriod(agencyId: string, { from, to }: Range) {
   const calendar = { gte: new Date(from), lt: new Date(nextDay(to)) };
-  const [bookings, payments, vendorPayments, expenses] = await Promise.all([
+  const [bookings, payments, vendorPayments, expenses, agentPayments, cancelled] = await Promise.all([
     loadAllBookings(agencyId, { createdAt: { gte: dayStart(from), lt: dayStart(nextDay(to)) } }),
     prisma.payment.findMany({
       where: { agencyId, paidOn: calendar },
@@ -34,6 +34,8 @@ export async function getPeriod(agencyId: string, { from, to }: Range) {
       orderBy: { paidOn: "asc" },
     }),
     prisma.expense.findMany({ where: { agencyId, spentOn: calendar }, orderBy: { spentOn: "asc" } }),
+    prisma.agentPayment.findMany({ where: { agencyId, paidOn: calendar }, include: { agent: { select: { name: true } } }, orderBy: { paidOn: "asc" } }),
+    prisma.cancellation.findMany({ where: { agencyId, cancelledOn: calendar }, orderBy: { cancelledOn: "asc" } }),
   ]);
 
   // A payment may belong to a booking entered before this period.
@@ -42,16 +44,21 @@ export async function getPeriod(agencyId: string, { from, to }: Range) {
   if (missing.length > 0) {
     for (const b of await loadAllBookings(agencyId, { id: { in: missing } })) known.set(b.id, b);
   }
+  // Money from a booking that was cancelled since then was still received.
+  const gone = missing.filter((id) => !known.has(id));
+  const cancelledBookings = gone.length ? await prisma.cancellation.findMany({ where: { agencyId, bookingId: { in: gone } } }) : [];
+  const cancelledById = new Map(cancelledBookings.map((c) => [c.bookingId, c]));
 
   const receipts: Receipt[] = payments.map((p) => {
     const booking = known.get(p.bookingId);
+    const old = cancelledById.get(p.bookingId);
     return {
       id: p.id,
       date: toDay(p.paidOn),
-      name: booking?.guestName ?? "Deleted booking",
-      reference: booking?.voucherNumber ?? null,
+      name: booking?.guestName ?? (old ? `${old.guestName} (cancelled)` : "Deleted booking"),
+      reference: booking?.voucherNumber ?? old?.voucherNumber ?? null,
       method: p.bankAccountId ? p.bankAccount?.bankName || p.bankAccount?.accountName || "Bank" : "Cash",
-      amount: p.amount * (booking?.rate ?? 1),
+      amount: p.amount * (booking?.rate ?? old?.exchangeRate ?? 1),
     };
   });
 
@@ -72,23 +79,46 @@ export async function getPeriod(agencyId: string, { from, to }: Range) {
     amount: Number(e.amount),
   }));
 
+  const paidToAgents = agentPayments.map((p) => ({
+    id: p.id,
+    date: toDay(p.paidOn),
+    name: p.agent.name,
+    method: p.note ?? "",
+    amount: Number(p.amount),
+  }));
+  const refunds = cancelled
+    .filter((c) => Number(c.refundAmount) > 0)
+    .map((c) => ({
+      id: c.id,
+      date: toDay(c.cancelledOn),
+      name: c.guestName,
+      method: c.voucherNumber ?? "",
+      amount: Number(c.refundAmount) * c.exchangeRate,
+    }));
+
   const totals = {
     sales: sum(bookings, (b) => b.sales),
     cost: sum(bookings, (b) => b.cost),
-    grossProfit: sum(bookings, (b) => b.profit),
+    commission: sum(bookings, (b) => b.commission),
+    grossProfit: sum(bookings, (b) => b.profit), // after commission
+    kept: sum(cancelled, (c) => (Number(c.paidAmount) - Number(c.refundAmount)) * c.exchangeRate),
     received: sum(receipts, (r) => r.amount),
     paidToVendors: sum(paidOut, (p) => p.amount),
     expenses: sum(spent, (e) => e.amount),
   };
+  const paidOutTotal = totals.paidToVendors + totals.expenses + sum(paidToAgents, (p) => p.amount) + sum(refunds, (r) => r.amount);
   return {
     bookings,
     receipts,
     paidOut,
+    paidToAgents,
+    refunds,
     expenses: spent,
     totals: {
       ...totals,
-      netProfit: totals.grossProfit - totals.expenses,
-      netCash: totals.received - totals.paidToVendors - totals.expenses,
+      netProfit: totals.grossProfit + totals.kept - totals.expenses,
+      paidOut: paidOutTotal,
+      netCash: totals.received - paidOutTotal,
     },
   };
 }
@@ -127,7 +157,7 @@ export function totalsByDay(period: Period, { from, to }: Range) {
       sales: sum(own, (b) => b.sales),
       profit: sum(own, (b) => b.profit),
       received: on(period.receipts),
-      out: on(period.paidOut) + on(period.expenses),
+      out: on(period.paidOut) + on(period.expenses) + on(period.paidToAgents) + on(period.refunds),
     });
   }
   return days;

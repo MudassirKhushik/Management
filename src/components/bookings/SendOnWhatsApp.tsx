@@ -40,7 +40,7 @@ export function SendOnWhatsApp({ kind, row }: { kind: BookingKind; row: BookingL
   const item = "block w-full whitespace-nowrap rounded-md px-3 py-2.5 text-left text-sm font-medium text-ink hover:bg-paper";
   return (
     <div ref={place}>
-      <IconAction label="Send on WhatsApp" onClick={row.remaining >= 1 ? openMenu : sendVoucher} disabled={!row.voucherKey}><IconChat /></IconAction>
+      <IconAction label="Send on WhatsApp" onClick={row.remaining >= 1 ? openMenu : sendVoucher}><IconChat /></IconAction>
       <div ref={menu} popover="auto" className="fixed inset-auto m-0 rounded-lg border border-ink/15 bg-white p-1 shadow-lg">
         <button type="button" className={item} onClick={sendVoucher}>Voucher</button>
         <button type="button" className={item} onClick={() => send(reminderMessage(about, amount))}>

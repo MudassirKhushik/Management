@@ -13,6 +13,7 @@ import {
   sumLineItems,
 } from "@/src/lib/pricingCalculations";
 import type { BookingKind } from "@/src/lib/bookingKinds";
+import { commissionOf } from "@/src/lib/commission";
 
 export type BookingLine = {
   type: "hotel" | "transport" | "flight" | "visa";
@@ -37,7 +38,11 @@ export type Booking = {
   net: number; // what the client owes in total, in that currency
   sales: number;
   cost: number;
-  profit: number;
+  commission: number; // what the agent earns
+  profit: number; // after commission
+  agentId: string | null;
+  commissionType: string | null;
+  commissionValue: number;
   lines: BookingLine[];
 };
 
@@ -46,6 +51,7 @@ export type BookingFilter = {
   createdAt?: { gte?: Date; lt?: Date };
   OR?: ({ createdAt: { gte: Date } } | { paymentStatus: null } | { paymentStatus: { not: string } })[];
   id?: { in: string[] };
+  agentId?: string | { not: null };
 };
 
 type Page = { skip: number; take: number };
@@ -116,6 +122,9 @@ type Header = {
   paymentStatus: string | null;
   discount: number;
   vatPercent: number;
+  agentId: string | null;
+  commissionType: string | null;
+  commissionValue: number;
 };
 
 function toBooking(kind: BookingKind, b: Header, lines: BookingLine[], currency = "PKR", rate = 1): Booking {
@@ -124,6 +133,7 @@ function toBooking(kind: BookingKind, b: Header, lines: BookingLine[], currency 
     discount: b.discount,
     vatPercent: b.vatPercent,
   });
+  const commission = commissionOf(b, totals.profit * rate);
   return {
     id: b.id,
     kind,
@@ -138,7 +148,11 @@ function toBooking(kind: BookingKind, b: Header, lines: BookingLine[], currency 
     net: totals.netTotal,
     sales: totals.netTotal * rate,
     cost: totals.grossBuying * rate,
-    profit: totals.profit * rate,
+    commission,
+    profit: totals.profit * rate - commission,
+    agentId: b.agentId,
+    commissionType: b.commissionType,
+    commissionValue: b.commissionValue,
     lines,
   };
 }

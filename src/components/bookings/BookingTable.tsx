@@ -11,6 +11,7 @@ import { BOOKING_KINDS, type BookingKind } from "@/src/lib/bookingKinds";
 import type { BookingListRow } from "@/src/lib/bookingList";
 import { formatPKR } from "@/src/lib/formatMoney";
 import { sendJson } from "@/src/lib/sendJson";
+import { CancelBookingDialog } from "./CancelBookingDialog";
 import { SendOnWhatsApp } from "./SendOnWhatsApp";
 
 const ITEMS_SHOWN = 2;
@@ -20,6 +21,7 @@ type Props = { kind: BookingKind; rows: BookingListRow[]; searching: boolean; ch
 export function BookingTable({ kind, rows, searching, children }: Props) {
   const router = useRouter();
   const [payingId, setPayingId] = useState<string | null>(null);
+  const [cancelling, setCancelling] = useState<BookingListRow | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const { name, path, api } = BOOKING_KINDS[kind];
@@ -41,11 +43,12 @@ export function BookingTable({ kind, rows, searching, children }: Props) {
   const pay = (id: string, payment: QuickPaymentPayload) =>
     run(() => sendJson("/api/payments", "POST", { bookingType: kind, bookingId: id, ...payment }));
 
+  const labelOf = (row: BookingListRow) => [row.voucherNumber, row.guestName].filter(Boolean).join(", ");
+
+  // With money received there is a choice to make; otherwise it is a plain delete.
   function remove(row: BookingListRow) {
-    const label = [row.voucherNumber, row.guestName].filter(Boolean).join(", ");
-    if (confirm(`Delete booking ${label}? Its payments are deleted too. This cannot be undone.`)) {
-      run(() => sendJson(`${api}/${row.id}`, "DELETE"));
-    }
+    if (row.paid > 0) return setCancelling(row);
+    if (confirm(`Delete booking ${labelOf(row)}? This cannot be undone.`)) run(() => sendJson(`${api}/${row.id}`, "DELETE"));
   }
 
   return (
@@ -104,13 +107,13 @@ export function BookingTable({ kind, rows, searching, children }: Props) {
                     <td>
                       <div className="-my-1.5 ml-auto grid w-32 grid-cols-4">
                         <IconAction label="Record payment" onClick={() => setPayingId(payingId === b.id ? null : b.id)}><IconCash /></IconAction>
-                        <SendOnWhatsApp kind={kind} row={b} />
+                        {b.voucherKey && <SendOnWhatsApp kind={kind} row={b} />}
                         <IconAction label="View" href={`${path}/${b.id}/view`}><IconEye /></IconAction>
                         <IconAction label="Edit" href={`${path}/${b.id}/edit`}><IconEdit /></IconAction>
                         <IconAction label="Copy booking" href={`${path}/${b.id}/edit?copy=1`}><IconCopy /></IconAction>
                         <IconAction label="Invoice PDF" href={`${api}/${b.id}/pdf?type=invoice`} newTab><IconInvoice /></IconAction>
                         <IconAction label="Voucher PDF" href={`${api}/${b.id}/pdf?type=voucher`} newTab><IconVoucher /></IconAction>
-                        <IconAction label="Delete" onClick={() => remove(b)} disabled={busy}><IconTrash /></IconAction>
+                        <IconAction label="Cancel or delete" onClick={() => remove(b)} disabled={busy}><IconTrash /></IconAction>
                       </div>
                     </td>
                   </tr>
@@ -128,6 +131,22 @@ export function BookingTable({ kind, rows, searching, children }: Props) {
         </div>
       )}
       {children}
+      {cancelling && (
+        <CancelBookingDialog
+          title={`Cancel ${labelOf(cancelling)}`}
+          currency={cancelling.currency}
+          paid={cancelling.paid}
+          onClose={() => setCancelling(null)}
+          onCancel={(refund, note) => {
+            setCancelling(null);
+            run(() => sendJson("/api/bookings/cancel", "POST", { bookingType: kind, bookingId: cancelling.id, refund, note }));
+          }}
+          onDelete={() => {
+            setCancelling(null);
+            run(() => sendJson(`${api}/${cancelling.id}`, "DELETE"));
+          }}
+        />
+      )}
     </section>
   );
 }

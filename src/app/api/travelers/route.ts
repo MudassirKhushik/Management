@@ -10,6 +10,8 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/src/lib/prisma";
 import { auth } from "../../../../auth";
+import { readBookingAgent } from "@/src/lib/agentInput";
+import { assertBookingLimit } from "@/src/lib/planCheck";
 import { getNextSequenceNumber } from "@/src/lib/sequenceHelpers";
 import { buildSectionCreates, packageRowsForVendorCheck } from "@/src/lib/sectionBuilders";
 import { assertVendorsOwned } from "@/src/lib/tenantChecks";
@@ -34,6 +36,8 @@ export async function POST(request: Request) {
     const sections = buildSectionCreates(body); // validates every row first
     await assertVendorsOwned(session.user.agencyId, packageRowsForVendorCheck(body));
 
+    await assertBookingLimit(session.user.agencyId);
+    const agent = await readBookingAgent(session.user.agencyId, body);
     const voucherNumber = await getNextSequenceNumber(session.user.agencyId, "package");
 
     const booking = await prisma.packageBooking.create({
@@ -56,6 +60,7 @@ export async function POST(request: Request) {
         paymentType: body.paymentType || null,
         note: body.note || null,
         showBreakdown: !!body.showBreakdown,
+        ...agent,
         paymentStatus: "Pending",
         ...sections,
       },
@@ -66,6 +71,10 @@ export async function POST(request: Request) {
         visaEntries: { include: { vendor: true } },
       },
     });
+
+    if (body.quotationId) {
+      await prisma.quotation.updateMany({ where: { id: String(body.quotationId), agencyId: session.user.agencyId }, data: { bookingId: booking.id } });
+    }
 
     return NextResponse.json(booking, { status: 201 });
   } catch (error) {

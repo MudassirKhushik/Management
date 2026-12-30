@@ -5,6 +5,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import ImageUploadGrid from "@/src/components/settings/ImageUploadGrid";
+import { PlanUsage, type Usage } from "@/src/components/plan/PlanUsage";
 import SingleImageUploader from "@/src/components/settings/SingleImageUploader";
 import WhatsAppSetting from "@/src/components/settings/WhatsAppSetting";
 
@@ -24,6 +25,7 @@ type BankAccount = {
 };
 
 type Settings = {
+  usage: Usage;
   name: string;
   logoUrl: string | null;
   aboutImageUrl: string | null;
@@ -277,6 +279,7 @@ export default function AgencySettingsPage() {
       <h1 className="mb-6 text-2xl font-semibold tracking-tight text-ink">Agency Settings</h1>
 
       <div className="space-y-5">
+        <SectionCard title="Your plan"><PlanUsage usage={settings.usage} /></SectionCard>
         <SectionCard title="Logo">
           <SingleImageUploader
             section="logo"

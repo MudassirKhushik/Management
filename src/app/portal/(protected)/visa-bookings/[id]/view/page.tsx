@@ -8,6 +8,7 @@ import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { sumLineItems, calculateFooterTotals } from "@/src/lib/pricingCalculations";
+import { ProfitRows } from "@/src/components/booking/ProfitRows";
 import PaymentHistorySection from "@/src/components/booking/PaymentHistorySection";
 import { VisaExpiry } from "@/src/components/booking/VisaExpiry";
 import Spinner from "@/src/components/ui/Spinner";
@@ -41,6 +42,10 @@ type Booking = {
   paymentStatus: string | null;
   note: string | null;
   createdAt: string;
+  agent: { name: string } | null;
+  agentId: string | null;
+  commissionType: string | null;
+  commissionValue: number;
   entries: EntryRow[];
 };
 
@@ -191,7 +196,7 @@ export default function ViewVisaBookingPage() {
         <DetailRow label="Discount" value={formatAmount(booking.discount)} />
         <DetailRow label="VAT %" value={`${booking.vatPercent}%`} />
         <DetailRow label="Net Total" value={formatAmount(totals.netTotal)} />
-        <DetailRow label="Profit" value={formatAmount(totals.profit)} />
+        <ProfitRows booking={booking} profit={totals.profit} />
         {booking.note && <DetailRow label="Note" value={booking.note} />}
       </div>
 

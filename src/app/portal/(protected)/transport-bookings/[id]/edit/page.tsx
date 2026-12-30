@@ -9,6 +9,7 @@ import PaymentHistorySection from "@/src/components/booking/PaymentHistorySectio
 import VendorSelect from "@/src/components/booking/VendorSelect";
 import Spinner from "@/src/components/ui/Spinner";
 import {
+  agentFieldsFrom,
   emptyGlobalHeader,
   emptyFooterData,
   GlobalHeaderData,
@@ -56,6 +57,7 @@ export default function EditTransportBookingPage() {
           vatPercent: data.vatPercent,
           paymentType: data.paymentType || "",
           note: data.note || "",
+          ...agentFieldsFrom(data),
         });
         setShowBreakdown(!!data.showBreakdown);
         setSegments(

@@ -32,7 +32,7 @@ export default async function SalesReport({ searchParams }: { searchParams: Repo
       <Figures
         items={[
           { label: "Sales", amount: totals.sales, note: change(totals.sales, previous.totals.sales, `${shortDate(before.from)} to ${shortDate(before.to)}`), strong: true },
-          { label: "Cost", amount: totals.cost },
+          { label: "Cost", amount: totals.cost, note: totals.commission > 0 ? `Agent commission ${formatPKR(totals.commission)}` : undefined },
           { label: "Profit", amount: totals.grossProfit, note: `${margin}% of sales` },
           { label: "Average booking", amount: bookings.length ? totals.sales / bookings.length : 0, note: `${bookings.length} ${bookings.length === 1 ? "booking" : "bookings"}` },
         ]}
@@ -73,6 +73,7 @@ export default async function SalesReport({ searchParams }: { searchParams: Repo
           { name: "Type", value: (b) => BOOKING_KINDS[b.kind].name },
           { name: "Cost", money: true, value: (b) => formatPKR(b.cost), total: formatPKR(totals.cost) },
           { name: "Sales", money: true, value: (b) => formatPKR(b.sales), total: formatPKR(totals.sales) },
+          ...(totals.commission > 0 ? [{ name: "Commission", money: true, value: (b: (typeof bookings)[number]) => formatPKR(b.commission), total: formatPKR(totals.commission) }] : []),
           { name: "Profit", money: true, value: (b) => formatPKR(b.profit), total: formatPKR(totals.grossProfit) },
         ]}
       />

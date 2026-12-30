@@ -8,6 +8,7 @@ import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { calculateHotelEntryTotals, sumLineItems, calculateFooterTotals } from "@/src/lib/pricingCalculations";
+import { ProfitRows } from "@/src/components/booking/ProfitRows";
 import PaymentHistorySection from "@/src/components/booking/PaymentHistorySection";
 import Spinner from "@/src/components/ui/Spinner";
 
@@ -44,6 +45,10 @@ type Booking = {
   paymentType: string | null;
   note: string | null;
   createdAt: string;
+  agent: { name: string } | null;
+  agentId: string | null;
+  commissionType: string | null;
+  commissionValue: number;
   exchangeRate: number;
   hotels: HotelEntry[];
 };
@@ -202,9 +207,8 @@ export default function ViewHotelBookingPage() {
         <DetailRow label="Discount" value={formatAmount(booking.discount)} />
         <DetailRow label="VAT %" value={`${booking.vatPercent}%`} />
         <DetailRow label={`Net Total (${booking.currency})`} value={formatAmount(totals.netTotal)} />
-        <DetailRow label={`Profit (${booking.currency})`} value={formatAmount(totals.profit)} />
         <DetailRow label="Net Total (PKR, converted)" value={formatAmount(totals.netTotal * (booking.exchangeRate || 1))} />
-        <DetailRow label="Profit (PKR, converted)" value={formatAmount(totals.profit * (booking.exchangeRate || 1))} />
+        <ProfitRows booking={booking} profit={totals.profit * (booking.exchangeRate || 1)} />
         {booking.note && <DetailRow label="Note" value={booking.note} />}
       </div>
 

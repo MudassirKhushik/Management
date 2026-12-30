@@ -11,7 +11,7 @@ async function findPackage(params: Props["params"]) {
   const { agencySlug, id } = await params;
   const site = await getSite(agencySlug);
   const pkg = site?.packages.find((p) => p.id === id);
-  return site && pkg ? { site, pkg } : null;
+  return site?.publicSiteEnabled && pkg ? { site, pkg } : null;
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {

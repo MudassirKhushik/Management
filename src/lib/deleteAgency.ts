@@ -21,6 +21,12 @@ export async function deleteAgencyRows(agencyId: string) {
     prisma.transportBooking.deleteMany({ where }),
     prisma.flightBooking.deleteMany({ where }),
     prisma.visaBooking.deleteMany({ where }),
+    prisma.agentPayment.deleteMany({ where }),
+    prisma.agent.deleteMany({ where }),
+    prisma.quotation.deleteMany({ where }),
+    prisma.umrahGroup.deleteMany({ where }), // its passengers go with it
+    prisma.cancellation.deleteMany({ where }),
+    prisma.documentUse.deleteMany({ where }),
     prisma.vendorPayment.deleteMany({ where }),
     prisma.vendor.deleteMany({ where }),
     prisma.agencySequence.deleteMany({ where }),

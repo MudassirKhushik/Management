@@ -5,6 +5,7 @@ import { auth } from "../../../../../auth";
 import { prisma } from "@/src/lib/prisma";
 import { recomputeBookingPaymentStatus } from "@/src/lib/paymentHelpers";
 import { hotelRows } from "@/src/lib/sectionBuilders";
+import { readBookingAgent } from "@/src/lib/agentInput";
 import { assertVendorsOwned } from "@/src/lib/tenantChecks";
 import { BadRequestError, num, routeError, str } from "@/src/lib/validation";
 
@@ -19,7 +20,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   try {
     const booking = await prisma.hotelBooking.findUnique({
       where: { id },
-      include: { hotels: { include: { vendor: true } } },
+      include: { agent: { select: { name: true } }, hotels: { include: { vendor: true } } },
     });
 
     if (!booking || booking.agencyId !== session.user.agencyId) {
@@ -56,6 +57,7 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
     // Validate EVERYTHING before touching the database.
     const hotels = hotelRows(body.hotels, null);
     await assertVendorsOwned(agencyId, body.hotels);
+    const agent = await readBookingAgent(agencyId, body);
 
     // delete-old-rows + write-new-rows in ONE transaction: if anything fails,
     // the booking keeps its old rows instead of being left empty.
@@ -77,6 +79,7 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
             note: body.note || null,
             // paymentStatus is NOT taken from the body — recomputed below.
             showBreakdown: !!body.showBreakdown,
+            ...agent,
             exchangeRate,
             hotels: { create: hotels },
           },

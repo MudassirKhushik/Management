@@ -59,9 +59,18 @@ model Agency {
   subscriptionDueAt    DateTime?
   subscriptionPayments SubscriptionPayment[]
 
-  expenses    Expense[]
-  notices     Notice[]
-  noticeReads NoticeRead[]
+  // "basic" | "pro" | "advanced", see src/lib/plans.ts
+  plan String @default("advanced")
+
+  expenses      Expense[]
+  notices       Notice[]
+  noticeReads   NoticeRead[]
+  agents        Agent[]
+  agentPayments AgentPayment[]
+  quotations    Quotation[]
+  groups        UmrahGroup[]
+  cancellations Cancellation[]
+  documentUses  DocumentUse[]
 }
 
 // What an agency pays US for the software (not their customers' payments).
@@ -260,9 +269,16 @@ model PackageBooking {
   flightSegments    FlightSegment[]
   visaEntries       VisaEntry[]
 
+  // Who brought this booking and what was agreed for it, see src/lib/commission.ts
+  agentId         String?
+  agent           Agent?  @relation(fields: [agentId], references: [id], onDelete: SetNull)
+  commissionType  String? // "percent" of the profit | "fixed" PKR
+  commissionValue Float   @default(0)
+
   @@unique([agencyId, voucherNumber])
   @@index([agencyId, createdAt])
   @@index([agencyId, paymentStatus])
+  @@index([agentId])
 }
 
 model HotelBooking {
@@ -290,9 +306,16 @@ model HotelBooking {
   createdAt DateTime @default(now())
   hotels    HotelBookingEntry[]
 
+  // Who brought this booking and what was agreed for it, see src/lib/commission.ts
+  agentId         String?
+  agent           Agent?  @relation(fields: [agentId], references: [id], onDelete: SetNull)
+  commissionType  String? // "percent" of the profit | "fixed" PKR
+  commissionValue Float   @default(0)
+
   @@unique([agencyId, voucherNumber])
   @@index([agencyId, createdAt])
   @@index([agencyId, paymentStatus])
+  @@index([agentId])
 }
 
 model HotelBookingEntry {
@@ -348,9 +371,16 @@ model TransportBooking {
   createdAt DateTime @default(now())
   segments  TransportSegment[]
 
+  // Who brought this booking and what was agreed for it, see src/lib/commission.ts
+  agentId         String?
+  agent           Agent?  @relation(fields: [agentId], references: [id], onDelete: SetNull)
+  commissionType  String? // "percent" of the profit | "fixed" PKR
+  commissionValue Float   @default(0)
+
   @@unique([agencyId, voucherNumber])
   @@index([agencyId, createdAt])
   @@index([agencyId, paymentStatus])
+  @@index([agentId])
 }
 
 model TransportSegment {
@@ -402,9 +432,16 @@ model FlightBooking {
   createdAt DateTime @default(now())
   segments  FlightSegment[]
 
+  // Who brought this booking and what was agreed for it, see src/lib/commission.ts
+  agentId         String?
+  agent           Agent?  @relation(fields: [agentId], references: [id], onDelete: SetNull)
+  commissionType  String? // "percent" of the profit | "fixed" PKR
+  commissionValue Float   @default(0)
+
   @@unique([agencyId, voucherNumber])
   @@index([agencyId, createdAt])
   @@index([agencyId, paymentStatus])
+  @@index([agentId])
 }
 
 model FlightSegment {
@@ -467,9 +504,16 @@ model VisaBooking {
   createdAt DateTime @default(now())
   entries   VisaEntry[]
 
+  // Who brought this booking and what was agreed for it, see src/lib/commission.ts
+  agentId         String?
+  agent           Agent?  @relation(fields: [agentId], references: [id], onDelete: SetNull)
+  commissionType  String? // "percent" of the profit | "fixed" PKR
+  commissionValue Float   @default(0)
+
   @@unique([agencyId, voucherNumber])
   @@index([agencyId, createdAt])
   @@index([agencyId, paymentStatus])
+  @@index([agentId])
 }
 
 model VisaEntry {
@@ -534,4 +578,126 @@ model NoticeRead {
   readAt   DateTime @default(now())
 
   @@id([noticeId, agencyId])
+}
+
+// Someone who brings bookings for a commission. The rate here is only what the
+// booking form suggests; what was agreed is saved on each booking.
+model Agent {
+  id              String   @id @default(cuid())
+  agencyId        String
+  agency          Agency   @relation(fields: [agencyId], references: [id])
+  name            String
+  phone           String?
+  commissionType  String?
+  commissionValue Float    @default(0)
+  isActive        Boolean  @default(true)
+  createdAt       DateTime @default(now())
+
+  payments          AgentPayment[]
+  packageBookings   PackageBooking[]
+  hotelBookings     HotelBooking[]
+  transportBookings TransportBooking[]
+  flightBookings    FlightBooking[]
+  visaBookings      VisaBooking[]
+
+  @@unique([agencyId, name])
+}
+
+model AgentPayment {
+  id        String   @id @default(cuid())
+  agencyId  String
+  agency    Agency   @relation(fields: [agencyId], references: [id])
+  agentId   String
+  agent     Agent    @relation(fields: [agentId], references: [id])
+  amount    Decimal  @db.Decimal(14, 2)
+  paidOn    DateTime // calendar date, midnight UTC
+  note      String?
+  createdAt DateTime @default(now())
+
+  @@index([agentId])
+  @@index([agencyId, paidOn])
+}
+
+// Rates sent to a client before booking. `data` is the package form as it was
+// filled in, so it can become a booking. Never counted in any report.
+model Quotation {
+  id          String   @id @default(cuid())
+  agencyId    String
+  agency      Agency   @relation(fields: [agencyId], references: [id])
+  quoteNumber String   // "Q-100"
+  clientName  String
+  mobileNo    String   @default("")
+  title       String   // "15 days Umrah"
+  people      Int      @default(1)
+  validUntil  DateTime // calendar date, midnight UTC
+  total       Decimal  @db.Decimal(14, 2) // PKR, worked out by the server on save
+  data        Json
+  bookingId   String?  // the PackageBooking made from it
+  createdAt   DateTime @default(now())
+
+  @@unique([agencyId, quoteNumber])
+  @@index([agencyId, createdAt])
+}
+
+model UmrahGroup {
+  id         String   @id @default(cuid())
+  agencyId   String
+  agency     Agency   @relation(fields: [agencyId], references: [id])
+  name       String
+  departOn   DateTime // calendar dates, midnight UTC
+  returnOn   DateTime
+  stays      Json     @default("[]") // [{ hotel, city, checkIn, checkOut }]
+  createdAt  DateTime @default(now())
+  passengers GroupPassenger[]
+
+  @@index([agencyId, departOn])
+}
+
+model GroupPassenger {
+  id             String     @id @default(cuid())
+  groupId        String
+  group          UmrahGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  name           String
+  age            Int?
+  passportNumber String     @default("")
+  passportExpiry DateTime?
+  visaStatus     String     @default("Not sent")
+  roomNumber     Int?
+  roomType       String?
+  createdAt      DateTime   @default(now())
+
+  @@index([groupId])
+}
+
+// A booking that was cancelled after money had been received. The booking itself
+// is gone; its payments stay, and this row says what was given back.
+model Cancellation {
+  id            String   @id @default(cuid())
+  agencyId      String
+  agency        Agency   @relation(fields: [agencyId], references: [id])
+  bookingType   String
+  bookingId     String   @unique // the deleted booking, still named by its payments
+  voucherNumber String?
+  guestName     String
+  mobileNo      String   @default("")
+  currency      String   // paid and refund are in this currency
+  exchangeRate  Float    @default(1)
+  paidAmount    Decimal  @db.Decimal(14, 2)
+  refundAmount  Decimal  @db.Decimal(14, 2)
+  note          String?
+  cancelledOn   DateTime // calendar date, midnight UTC
+  createdAt     DateTime @default(now())
+
+  @@index([agencyId, cancelledOn])
+}
+
+// Which invoices and vouchers were made in a month, for the plan limits.
+// Opening the same one again adds nothing.
+model DocumentUse {
+  agencyId String
+  agency   Agency @relation(fields: [agencyId], references: [id])
+  month    String // "2026-12"
+  document String // "hotel:<booking id>:invoice"
+
+  @@id([agencyId, month, document])
 }

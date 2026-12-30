@@ -12,7 +12,7 @@ import Spinner from "@/src/components/ui/Spinner";
 import { emptyFlightRow, flightRowFrom, type FlightRow } from "@/src/lib/flightBookingTypes";
 import { calculateFlightSegmentTotals, calculateFooterTotals, sumLineItems } from "@/src/lib/pricingCalculations";
 import { sendJson } from "@/src/lib/sendJson";
-import { emptyFooterData, emptyGlobalHeader, type FooterData, type GlobalHeaderData } from "@/src/lib/sharedBookingFields";
+import { agentFieldsFrom, emptyFooterData, emptyGlobalHeader, type FooterData, type GlobalHeaderData } from "@/src/lib/sharedBookingFields";
 import { todayInPakistan } from "@/src/lib/subscription";
 
 // Adds a flight booking, or edits one when `id` is given. With `copyId` the form
@@ -39,7 +39,7 @@ export function FlightBookingForm({ id, copyId }: { id?: string; copyId?: string
           agentName: b.agentName, guestName: b.guestName, nationality: b.nationality,
           mobileNo: b.mobileNo || "", referenceNo: copyId ? "" : b.referenceNo || "", currency: b.currency,
         });
-        setFooter({ discount: b.discount, vatPercent: b.vatPercent, paymentType: b.paymentType || "", note: b.note || "" });
+        setFooter({ discount: b.discount, vatPercent: b.vatPercent, paymentType: b.paymentType || "", note: b.note || "", ...agentFieldsFrom(b) });
         setShowBreakdown(b.showBreakdown);
         setSegments(b.segments.map(flightRowFrom).map((f: FlightRow) => (copyId ? { ...f, pnr: "" } : f)));
       })

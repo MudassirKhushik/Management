@@ -2,17 +2,18 @@ export const runtime = "nodejs";
 
 import { NextResponse } from "next/server";
 import { prisma } from "@/src/lib/prisma";
-import { pdfAgencyId } from "@/src/lib/voucherAccess";
+import { limitReachedPage, pdfAccess } from "@/src/lib/voucherAccess";
 import { renderToBuffer } from "@react-pdf/renderer";
 import { FlightBookingDocument } from "@/src/lib/pdf/FlightBookingDocument";
 import React from "react";
+import { recordDocument } from "@/src/lib/planCheck";
 import { voucherQr } from "@/src/lib/voucherQr";
 
 type RouteParams = { params: Promise<{ id: string }> };
 
 export async function GET(req: Request, { params }: RouteParams) {
   const { id } = await params;
-  const agencyId = await pdfAgencyId(req, "flight", id);
+  const { agencyId, shared } = await pdfAccess(req, "flight", id);
   if (!agencyId) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
@@ -28,6 +29,7 @@ export async function GET(req: Request, { params }: RouteParams) {
   if (!booking || booking.agencyId !== agencyId) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
+  if (!shared && !(await recordDocument(agencyId, "flight", id, variant))) return limitReachedPage();
 
   const agency = await prisma.agency.findUnique({
     where: { id: agencyId },

@@ -17,6 +17,7 @@ import {
   SectionCard,
 } from "@/src/components/booking/PackageSections";
 import {
+  agentFieldsFrom,
   emptyGlobalHeader,
   emptyFooterData,
   GlobalHeaderData,
@@ -78,6 +79,7 @@ export default function EditPackageBookingPage() {
           vatPercent: data.vatPercent,
           paymentType: data.paymentType || "",
           note: data.note || "",
+          ...agentFieldsFrom(data),
         });
         setExchangeRate(String(data.exchangeRate || ""));
         setShowBreakdown(!!data.showBreakdown);

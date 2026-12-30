@@ -2,6 +2,8 @@
 
 import { NextResponse } from "next/server";
 import { auth } from "../../../../auth";
+import { bookingsThisMonth, documentsThisMonth } from "@/src/lib/planCheck";
+import { isPlan, monthlyLimit, PLANS } from "@/src/lib/plans";
 import { prisma } from "@/src/lib/prisma";
 import { BadRequestError, routeError } from "@/src/lib/validation";
 import { readWhatsApp } from "@/src/lib/whatsapp";
@@ -25,7 +27,10 @@ export async function GET() {
 
   const packageCount = await prisma.package.count({ where: { agencyId: agency.id } });
 
+  const [bookings, documents] = await Promise.all([bookingsThisMonth(agency.id), documentsThisMonth(agency.id)]);
+
   return NextResponse.json({
+    usage: { plan: isPlan(agency.plan) ? PLANS[agency.plan].name : agency.plan, limit: monthlyLimit(agency.plan), bookings, documents },
     name: agency.name,
     logoUrl: agency.logoUrl,
     aboutImageUrl: agency.aboutImageUrl,

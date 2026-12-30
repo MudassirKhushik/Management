@@ -21,6 +21,7 @@ import { formatAmount } from "@/src/lib/formatMoney";
 import { todayInPakistan } from "@/src/lib/subscription";
 import { announcePayments, onPaymentsChanged } from "@/src/lib/paymentsChanged";
 import { useEffect, useState } from "react";
+import { AgentCommission } from "@/src/components/booking/AgentCommission";
 import { FooterData, PAYMENT_TYPES } from "@/src/lib/sharedBookingFields";
 import { calculateFooterTotals, sumPayments, calculateRemainingBalance, remainingBalanceTier } from "@/src/lib/pricingCalculations";
 
@@ -53,6 +54,8 @@ type Props = {
   grossBuying: number;
   grossSelling: number;
   showProfit?: boolean;
+  forQuotation?: boolean; // no payments and no agent yet
+  rate?: number; // PKR for 1 unit of the booking's currency
   // If provided (Edit page), Total Paid/Remaining are read-only, computed
   // from the real payment ledger. Omit on Add — see the initialPaid* props
   // below for the Add-mode equivalent.
@@ -89,6 +92,8 @@ export default function PricingFooterFields({
   grossBuying,
   grossSelling,
   showProfit = true,
+  forQuotation = false,
+  rate = 1,
   bookingId,
   bookingType = "hotel",
   initialPaidAmount = "",
@@ -187,6 +192,8 @@ export default function PricingFooterFields({
   const tier = remainingBalanceTier(remaining, totals.netTotal);
 
   return (
+    <>
+    {showProfit && !forQuotation && <AgentCommission value={value} onChange={onChange} profit={totals.profit * rate} />}
     <section className="rounded-xl border border-ink/10 bg-white shadow-xs p-5">
       <h2 className="text-base font-semibold text-ink mb-4">
         Pricing &amp; Profit
@@ -197,9 +204,9 @@ export default function PricingFooterFields({
         <StatBox label="Gross Selling" value={formatAmount(totals.grossSelling)} />
         <StatBox label="Tax Amount" value={formatAmount(totals.taxAmount)} />
         <StatBox label="Net Total" value={formatAmount(totals.netTotal)} accent />
-        {showProfit && <StatBox label="Profit (Staff Only)" value={formatAmount(totals.profit)} accent />}
+        {showProfit && <StatBox label={value.agentId ? "Profit before commission" : "Profit (Staff Only)"} value={formatAmount(totals.profit)} accent />}
 
-        {onInitialPaidAmountChange ? (
+        {forQuotation ? null : onInitialPaidAmountChange ? (
           // Add mode: staff can type the first payment right here — a real
           // Payment record gets created right after the booking is saved.
           <div className="rounded-lg border border-ink/10 bg-paper px-3 py-2.5">
@@ -218,11 +225,11 @@ export default function PricingFooterFields({
         ) : (
           <StatBox label="Total Paid" value={formatAmount(totalPaid)} valueClassName="text-emerald-700" />
         )}
-        <StatBox
+        {!forQuotation && <StatBox
           label="Remaining"
           value={tier === "paid" ? "Paid in full" : formatAmount(remaining)}
           valueClassName={TIER_CLASS[tier]}
-        />
+        />}
       </div>
 
       {/* Edit mode only: quick "record a payment" control — Total Paid and
@@ -293,7 +300,7 @@ export default function PricingFooterFields({
             onChange={(e) => onChange("vatPercent", parseFloat(e.target.value) || 0)}
           />
         </div>
-        <div>
+        {!forQuotation && <div>
           <label className={labelClass}>Payment Type</label>
           <select
             className={inputClass}
@@ -305,7 +312,7 @@ export default function PricingFooterFields({
               <option key={type} value={type}>{type}</option>
             ))}
           </select>
-        </div>
+        </div>}
       </div>
 
       {/* Item 2 (round 4): Add mode gets a real SELECT tied to the initial
@@ -345,5 +352,6 @@ export default function PricingFooterFields({
         />
       </div>
     </section>
+    </>
   );
 }

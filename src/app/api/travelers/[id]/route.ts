@@ -5,6 +5,7 @@ import { prisma } from "@/src/lib/prisma";
 import { auth } from "../../../../../auth";
 import { buildSectionCreates, packageRowsForVendorCheck } from "@/src/lib/sectionBuilders";
 import { recomputeBookingPaymentStatus } from "@/src/lib/paymentHelpers";
+import { readBookingAgent } from "@/src/lib/agentInput";
 import { assertVendorsOwned } from "@/src/lib/tenantChecks";
 import { num, routeError } from "@/src/lib/validation";
 
@@ -20,7 +21,7 @@ export async function GET(request: Request, { params }: RouteParams) {
 
     const booking = await prisma.packageBooking.findUnique({
       where: { id },
-      include: {
+      include: { agent: { select: { name: true } },
         hotels: { include: { vendor: true } },
         transportSegments: { include: { vendor: true } },
         flightSegments: { include: { vendor: true } },
@@ -68,6 +69,7 @@ export async function PUT(request: Request, { params }: RouteParams) {
     // Validate EVERYTHING before touching the database.
     const sections = buildSectionCreates(body);
     await assertVendorsOwned(session.user.agencyId, packageRowsForVendorCheck(body));
+    const agent = await readBookingAgent(session.user.agencyId, body);
 
     // Wipe the four section types and recreate them from the payload in ONE
     // transaction — if anything fails, the booking keeps its old rows.
@@ -97,6 +99,7 @@ export async function PUT(request: Request, { params }: RouteParams) {
             paymentType: body.paymentType || null,
             note: body.note || null,
             showBreakdown: !!body.showBreakdown,
+            ...agent,
             // paymentStatus and voucherNumber deliberately NOT from the body.
             ...sections,
           },

@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/src/lib/prisma";
 import { auth } from "../../../../auth";
+import { readBookingAgent } from "@/src/lib/agentInput";
+import { assertBookingLimit } from "@/src/lib/planCheck";
 import { getNextSequenceNumber } from "@/src/lib/sequenceHelpers";
 import { hotelRows } from "@/src/lib/sectionBuilders";
 import { assertVendorsOwned } from "@/src/lib/tenantChecks";
@@ -23,6 +25,8 @@ export async function POST(request: Request) {
     const hotels = hotelRows(body.hotels, "RO");
     await assertVendorsOwned(agencyId, body.hotels);
 
+    await assertBookingLimit(agencyId);
+    const agent = await readBookingAgent(agencyId, body);
     const voucherNumber = await getNextSequenceNumber(agencyId, "hotel");
 
     const booking = await prisma.hotelBooking.create({
@@ -42,6 +46,7 @@ export async function POST(request: Request) {
         // Never taken from the browser — status comes only from real payments.
         paymentStatus: "Pending",
         showBreakdown: !!body.showBreakdown,
+        ...agent,
         exchangeRate,
         hotels: { create: hotels },
       },

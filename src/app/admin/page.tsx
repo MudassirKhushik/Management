@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { SubscriptionBadge } from "@/src/components/admin/SubscriptionBadge";
 import { MarkPaidDialog } from "@/src/components/admin/MarkPaidDialog";
+import { isPlan, PLANS } from "@/src/lib/plans";
 import { DeleteAgencyDialog } from "@/src/components/admin/DeleteAgencyDialog";
 
 const BRAND = "#D2232A";
@@ -13,6 +14,7 @@ type Agency = {
   name: string;
   slug: string;
   isActive: boolean;
+  plan: string;
   publicSiteEnabled: boolean;
   customDomain: string | null;
   subscriptionDueAt: string | null;
@@ -185,6 +187,7 @@ export default function AdminAgenciesPage() {
                 <th className="px-4 py-3 font-semibold text-xs uppercase tracking-wide text-gray-500">Slug</th>
                 <th className="px-4 py-3 font-semibold text-xs uppercase tracking-wide text-gray-500">Login Email</th>
                 <th className="px-4 py-3 font-semibold text-xs uppercase tracking-wide text-gray-500">Account</th>
+                <th className="px-4 py-3 font-semibold text-xs uppercase tracking-wide text-gray-500">Plan</th>
                 <th className="px-4 py-3 font-semibold text-xs uppercase tracking-wide text-gray-500">Subscription</th>
                 <th className="px-4 py-3 font-semibold text-xs uppercase tracking-wide text-gray-500">Public Site</th>
                 <th className="px-4 py-3 font-semibold text-xs uppercase tracking-wide text-gray-500">Actions</th>
@@ -210,6 +213,7 @@ export default function AdminAgenciesPage() {
                       {a.isActive ? "Active" : "Locked"}
                     </span>
                   </td>
+                  <td className="px-4 py-3 font-medium text-[#121212]">{isPlan(a.plan) ? PLANS[a.plan].name : a.plan}</td>
                   <td className="px-4 py-3">
                     <SubscriptionBadge dueAt={a.subscriptionDueAt} />
                   </td>
@@ -257,7 +261,7 @@ export default function AdminAgenciesPage() {
               ))}
               {filtered.length === 0 && (
                 <tr>
-                  <td colSpan={7} className="px-4 py-10 text-center text-gray-400">
+                  <td colSpan={8} className="px-4 py-10 text-center text-gray-400">
                     {search ? "No matches." : "No agencies yet."}
                   </td>
                 </tr>

@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import bcrypt from "bcryptjs";
 import { normalizeDomain } from "@/src/lib/customDomain";
+import { isPlan } from "@/src/lib/plans";
 import { optDate, routeError } from "@/src/lib/validation";
 
 async function requireSuperAdmin() {
@@ -74,6 +75,7 @@ export async function POST(req: Request) {
         city: body.city || null,
         customDomain,
         subscriptionDueAt,
+        plan: isPlan(body.plan) ? body.plan : "basic",
         primaryColor: body.primaryColor || undefined,
         publicSiteEnabled: typeof body.publicSiteEnabled === "boolean" ? body.publicSiteEnabled : true,
         users: {

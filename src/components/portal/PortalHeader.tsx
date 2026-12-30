@@ -8,7 +8,7 @@ function formatSegment(seg: string) {
   return seg.replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
 }
 
-const NAMES: Record<string, string> = { travelers: "Packages", packages: "Website Packages", "profit-loss": "Profit and Loss" };
+const NAMES: Record<string, string> = { travelers: "Packages", packages: "Website Packages", "profit-loss": "Profit and Loss", groups: "Umrah Groups", cancelled: "Cancelled Bookings" };
 
 export function PortalHeader({ children }: { children?: React.ReactNode }) {
   const pathname = usePathname() || "/portal";

@@ -3,8 +3,8 @@ import { cookies } from "next/headers";
 import { auth, signOut } from "@/auth";
 import { MessagesLink, UnreadProvider } from "@/src/components/notifications/Unread";
 import {
-  IconBell, IconDashboard, IconFlight, IconHotel, IconMarketing, IconPackage, IconReport,
-  IconSettings, IconTransport, IconVendor, IconVisa, IconWallet,
+  IconAgent, IconBell, IconCancelled, IconDashboard, IconFlight, IconGroup, IconHotel, IconMarketing, IconPackage,
+  IconQuote, IconReport, IconSettings, IconTransport, IconVendor, IconVisa, IconWallet,
 } from "@/src/components/portal/NavIcons";
 import { PortalFooter } from "@/src/components/portal/PortalFooter";
 import { PortalHeader } from "@/src/components/portal/PortalHeader";
@@ -12,10 +12,11 @@ import { RailNavLink, SidebarBrand, SidebarLogoutButton, SidebarSectionLabel } f
 import SidebarShell from "@/src/components/portal/SidebarShell";
 import { AgencyThemeProvider } from "@/src/hooks/useAgencyTheme";
 import { countUnread } from "@/src/lib/notifications";
+import { planHas, type Feature } from "@/src/lib/plans";
 import { prisma } from "@/src/lib/prisma";
 import { getSubscriptionState } from "@/src/lib/subscription";
 
-type MenuLink = { href: string; name: string; Icon: () => React.ReactNode; hideInRail?: boolean };
+type MenuLink = { href: string; name: string; Icon: () => React.ReactNode; hideInRail?: boolean; feature?: Feature };
 
 const MENU: { title: string; links: MenuLink[] }[] = [
   { title: "Bookings", links: [
@@ -24,20 +25,24 @@ const MENU: { title: string; links: MenuLink[] }[] = [
     { href: "/portal/transport-bookings/manage", name: "Transport", Icon: IconTransport },
     { href: "/portal/flight-bookings/manage", name: "Flights", Icon: IconFlight },
     { href: "/portal/visa-bookings/manage", name: "Visas", Icon: IconVisa },
+    { href: "/portal/quotations", name: "Quotations", Icon: IconQuote, feature: "quotations" },
+    { href: "/portal/groups", name: "Umrah groups", Icon: IconGroup, feature: "groups" },
+    { href: "/portal/cancelled", name: "Cancelled bookings", Icon: IconCancelled, hideInRail: true },
   ] },
   { title: "Accounts", links: [
     { href: "/portal/vendors/manage", name: "Vendors", Icon: IconVendor },
-    { href: "/portal/expenses", name: "Expenses", Icon: IconWallet },
+    { href: "/portal/agents", name: "Agents", Icon: IconAgent, feature: "agents" },
+    { href: "/portal/expenses", name: "Expenses", Icon: IconWallet, feature: "expenses" },
   ] },
   { title: "Reports", links: [
     { href: "/portal/reports/daily", name: "Daily report", Icon: IconReport },
-    { href: "/portal/reports/monthly", name: "Monthly report", Icon: IconReport, hideInRail: true },
-    { href: "/portal/reports/sales", name: "Sales report", Icon: IconReport, hideInRail: true },
-    { href: "/portal/reports/profit-loss", name: "Profit and loss", Icon: IconReport, hideInRail: true },
-    { href: "/portal/reports/outstanding", name: "Outstanding payments", Icon: IconReport, hideInRail: true },
+    { href: "/portal/reports/monthly", name: "Monthly report", Icon: IconReport, hideInRail: true, feature: "monthlyReport" },
+    { href: "/portal/reports/sales", name: "Sales report", Icon: IconReport, hideInRail: true, feature: "reports" },
+    { href: "/portal/reports/profit-loss", name: "Profit and loss", Icon: IconReport, hideInRail: true, feature: "reports" },
+    { href: "/portal/reports/outstanding", name: "Outstanding payments", Icon: IconReport, hideInRail: true, feature: "reports" },
   ] },
   { title: "Website and settings", links: [
-    { href: "/portal/packages/manage", name: "Website packages", Icon: IconMarketing },
+    { href: "/portal/packages/manage", name: "Website packages", Icon: IconMarketing, feature: "website" },
     { href: "/portal/notifications", name: "Notifications", Icon: IconBell },
     { href: "/portal/settings", name: "Agency settings", Icon: IconSettings },
   ] },
@@ -49,7 +54,7 @@ export default async function PortalLayout({ children }: { children: React.React
   const dbAgency = session?.user?.agencyId
     ? await prisma.agency.findUnique({
         where: { id: session.user.agencyId },
-        select: { name: true, slug: true, city: true, primaryColor: true, logoUrl: true, subscriptionDueAt: true },
+        select: { name: true, slug: true, city: true, primaryColor: true, logoUrl: true, subscriptionDueAt: true, plan: true },
       })
     : null;
 
@@ -82,6 +87,7 @@ export default async function PortalLayout({ children }: { children: React.React
                 href={link.href}
                 icon={<link.Icon />}
                 hideInRail={link.hideInRail}
+                locked={!!link.feature && !!dbAgency && !planHas(dbAgency.plan, link.feature)}
                 showUnread={link.href === "/portal/notifications"}
               >
                 {link.name}

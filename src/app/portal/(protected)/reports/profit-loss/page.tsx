@@ -51,7 +51,13 @@ export default async function ProfitAndLoss({ searchParams }: { searchParams: Re
               <Heading>Cost of bookings</Heading>
               {used.map((k) => <Line key={k.now.kind} name={BOOKING_KINDS[k.now.kind].name} now={k.now.cost} before={k.previous.cost} />)}
               <Line total name="Total cost" now={now.totals.cost} before={previous.totals.cost} />
+              {(now.totals.commission > 0 || previous.totals.commission > 0) && (
+                <Line name="Agent commission" now={now.totals.commission} before={previous.totals.commission} />
+              )}
               <Line total name="Gross profit" now={now.totals.grossProfit} before={previous.totals.grossProfit} />
+              {(now.totals.kept > 0 || previous.totals.kept > 0) && (
+                <Line name="Kept from cancelled bookings" now={now.totals.kept} before={previous.totals.kept} />
+              )}
               <Heading>Expenses</Heading>
               {categories.map((c) => <Line key={c} name={c} now={spentNow.get(c) ?? 0} before={spentBefore.get(c) ?? 0} />)}
               <Line total name="Total expenses" now={now.totals.expenses} before={previous.totals.expenses} />

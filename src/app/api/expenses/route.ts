@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/auth";
+import { assertFeature } from "@/src/lib/planCheck";
 import { prisma } from "@/src/lib/prisma";
 import { BadRequestError, num, reqDate, routeError, str } from "@/src/lib/validation";
 
@@ -8,6 +9,7 @@ export async function POST(request: Request) {
   if (!session?.user?.agencyId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   try {
+    await assertFeature(session.user.agencyId, "expenses");
     const body = await request.json();
     const category = str(body.category).slice(0, 60);
     if (!category) throw new BadRequestError("Please choose a category.");

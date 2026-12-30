@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { normalizeDomain } from "@/src/lib/customDomain";
 import { deleteAgencyFiles, deleteAgencyRows } from "@/src/lib/deleteAgency";
+import { isPlan } from "@/src/lib/plans";
 import { optDate, routeError } from "@/src/lib/validation";
 
 type RouteParams = {
@@ -69,6 +70,7 @@ export async function PUT(req: Request, { params }: RouteParams) {
       ...(body.city !== undefined ? { city: body.city } : {}),
       ...(body.primaryColor !== undefined ? { primaryColor: body.primaryColor } : {}),
       ...(body.logoUrl !== undefined ? { logoUrl: body.logoUrl } : {}),
+      ...(isPlan(body.plan) ? { plan: body.plan } : {}),
       ...(typeof body.isActive === "boolean" ? { isActive: body.isActive } : {}),
       ...(typeof body.publicSiteEnabled === "boolean" ? { publicSiteEnabled: body.publicSiteEnabled } : {}),
       // undefined = field not sent, so Prisma leaves it unchanged

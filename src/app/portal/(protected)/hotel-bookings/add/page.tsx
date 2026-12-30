@@ -357,6 +357,7 @@ export default function AddHotelBookingPage() {
           onChange={(field, value) => setFooter((f) => ({ ...f, [field]: value }))}
           grossBuying={grossBuying}
           grossSelling={grossSelling}
+          rate={header.currency === "PKR" ? 1 : parseFloat(exchangeRate) || 0}
           initialPaidAmount={initialPaidAmount}
           onInitialPaidAmountChange={setInitialPaidAmount}
           initialBankAccountId={initialBankAccountId}

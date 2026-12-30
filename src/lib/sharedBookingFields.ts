@@ -39,6 +39,9 @@ export type FooterData = {
   vatPercent: number; // tax %, applied AFTER the discount
   paymentType: string; // optional, e.g. "Bank Transfer"
   note: string; // optional free text
+  agentId: string; // "" = no agent
+  commissionType: string; // "percent" | "fixed"
+  commissionValue: number;
 };
 
 export const emptyFooterData: FooterData = {
@@ -46,7 +49,17 @@ export const emptyFooterData: FooterData = {
   vatPercent: 0,
   paymentType: "",
   note: "",
+  agentId: "",
+  commissionType: "percent",
+  commissionValue: 0,
 };
+
+// The agent part of a saved booking, as the form edits it.
+export const agentFieldsFrom = (saved: any): Pick<FooterData, "agentId" | "commissionType" | "commissionValue"> => ({
+  agentId: saved.agentId || "",
+  commissionType: saved.commissionType || "percent",
+  commissionValue: saved.commissionValue || 0,
+});
 
 export const PAYMENT_TYPES = ["Cash", "Bank Transfer", "Card", "Cheque"] as const;
 

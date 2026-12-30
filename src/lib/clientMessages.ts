@@ -19,6 +19,9 @@ type About = { guestName: string; booking: string; agencyName: string };
 export const voucherMessage = ({ guestName, booking, agencyName }: About, link: string) =>
   `Assalam o Alaikum ${guestName},\n\nHere is the voucher for your ${booking}:\n${link}\n\nPlease keep it with you when you travel.\n\n${agencyName}`;
 
+export const quotationMessage = ({ guestName, booking, agencyName }: About, link: string) =>
+  `Assalam o Alaikum ${guestName},\n\nHere is our quotation for your ${booking}:\n${link}\n\nPlease reply here to book, or if you would like to change anything.\n\n${agencyName}`;
+
 export const reminderMessage = ({ guestName, booking, agencyName }: About, amount: string) =>
   `Assalam o Alaikum ${guestName},\n\nThis is a reminder that ${amount} is still to be paid for your ${booking}.\n\nPlease let us know when you have paid. Thank you.\n\n${agencyName}`;
 

@@ -13,6 +13,7 @@ export const SEQUENCE_CONFIG = {
   package: { prefix: "FP", start: 100 },
   vendor: { prefix: "VN", start: 1000 },
   ledger: { prefix: "LGR", start: 100 },
+  quotation: { prefix: "Q", start: 100 },
 } as const;
 
 export type SequenceKey = keyof typeof SEQUENCE_CONFIG;

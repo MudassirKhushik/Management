@@ -3,6 +3,8 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/src/lib/prisma";
 import { auth } from "../../../../auth";
+import { readBookingAgent } from "@/src/lib/agentInput";
+import { assertBookingLimit } from "@/src/lib/planCheck";
 import { getNextSequenceNumber } from "@/src/lib/sequenceHelpers";
 import { flightRows } from "@/src/lib/sectionBuilders";
 import { assertVendorsOwned } from "@/src/lib/tenantChecks";
@@ -20,6 +22,8 @@ export async function POST(request: Request) {
     const segments = flightRows(body.segments);
     await assertVendorsOwned(agencyId, body.segments);
 
+    await assertBookingLimit(agencyId);
+    const agent = await readBookingAgent(agencyId, body);
     const voucherNumber = await getNextSequenceNumber(agencyId, "flight");
 
     const booking = await prisma.flightBooking.create({
@@ -37,6 +41,7 @@ export async function POST(request: Request) {
         paymentType: body.paymentType || null,
         note: body.note || null,
         showBreakdown: !!body.showBreakdown,
+        ...agent,
         paymentStatus: "Pending",
         segments: { create: segments },
       },

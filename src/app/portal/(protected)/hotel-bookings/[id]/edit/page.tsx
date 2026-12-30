@@ -9,6 +9,7 @@ import GlobalHeaderFields from "@/src/components/booking/GlobalHeaderFields";
 import PricingFooterFields from "@/src/components/booking/PricingFooterFields";
 import VendorSelect from "@/src/components/booking/VendorSelect";
 import {
+  agentFieldsFrom,
   emptyGlobalHeader,
   emptyFooterData,
   GlobalHeaderData,
@@ -60,6 +61,7 @@ export default function EditHotelBookingPage() {
           vatPercent: data.vatPercent,
           paymentType: data.paymentType || "",
           note: data.note || "",
+          ...agentFieldsFrom(data),
         });
                 setExchangeRate(String(data.exchangeRate ?? ""));
         setShowBreakdown(!!data.showBreakdown);
@@ -401,6 +403,7 @@ export default function EditHotelBookingPage() {
           onChange={(field, value) => setFooter((f) => ({ ...f, [field]: value }))}
           grossBuying={grossBuying}
           grossSelling={grossSelling}
+          rate={header.currency === "PKR" ? 1 : parseFloat(exchangeRate) || 0}
           bookingId={copying ? undefined : id}
           bookingType="hotel"
         />

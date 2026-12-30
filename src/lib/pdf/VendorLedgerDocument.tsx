@@ -22,6 +22,8 @@ export type LedgerStatement = {
   closing: number;
 };
 
+const VENDOR_WORDS = { title: "Vendor ledger", earned: "Bought", weOwe: "We owe vendor", theyOwe: "Vendor owes us" };
+
 type Props = {
   vendor: { name: string; vendorCode: string | null; country: string | null; phone: string | null; address: string | null };
   agency: {
@@ -33,6 +35,7 @@ type Props = {
     address: string | null;
   };
   statement: LedgerStatement;
+  words?: typeof VENDOR_WORDS; // an agent's statement is the same document
 };
 
 const LINE = "1pt solid #DDDDDD";
@@ -69,7 +72,7 @@ function period({ from, to }: LedgerStatement) {
   return "All transactions";
 }
 
-export function VendorLedgerDocument({ vendor, agency, statement }: Props) {
+export function VendorLedgerDocument({ vendor, agency, statement, words = VENDOR_WORDS }: Props) {
   const accent = (brandColors(agency.primaryColor) as Record<string, string>)["--brand"];
   const { entries, opening, bought, paid, closing } = statement;
 
@@ -82,7 +85,7 @@ export function VendorLedgerDocument({ vendor, agency, statement }: Props) {
             {agency.branches && <Text style={s.small}>{agency.branches.split("\n").filter(Boolean).join(", ")}</Text>}
           </View>
           <View>
-            <Text style={[s.title, { color: accent }]}>Vendor ledger</Text>
+            <Text style={[s.title, { color: accent }]}>{words.title}</Text>
             <Text style={[s.muted, { textAlign: "right", marginTop: 6 }]}>
               {statement.ledgerNumber}, printed {day(statement.printedOn)}
             </Text>
@@ -108,8 +111,8 @@ export function VendorLedgerDocument({ vendor, agency, statement }: Props) {
         <View fixed style={[s.head, { backgroundColor: accent }]}>
           <Text style={s.date}>Date</Text>
           <Text style={s.text}>Description</Text>
-          <Text style={s.foreign}>Original x rate</Text>
-          <Text style={s.money}>Bought</Text>
+          <Text style={s.foreign}>{words === VENDOR_WORDS ? "Original x rate" : ""}</Text>
+          <Text style={s.money}>{words.earned}</Text>
           <Text style={s.money}>Paid</Text>
           <Text style={s.money}>Balance</Text>
         </View>
@@ -150,10 +153,10 @@ export function VendorLedgerDocument({ vendor, agency, statement }: Props) {
 
         <View style={s.summary} wrap={false}>
           {statement.from && <Summary label="Opening balance" value={opening} />}
-          <Summary label="Bought" value={bought} />
+          <Summary label={words.earned} value={bought} />
           <Summary label="Paid" value={paid} />
           <View style={[s.between, { borderTop: LINE, paddingTop: 8, marginTop: 4 }]}>
-            <Text style={[s.bold, { fontSize: 10.5 }]}>{closing < 0 ? "Vendor owes us" : "We owe vendor"}</Text>
+            <Text style={[s.bold, { fontSize: 10.5 }]}>{closing < 0 ? words.theyOwe : words.weOwe}</Text>
             <Text style={[s.bold, { fontSize: 11.5, color: accent }]}>PKR {formatAmount(Math.abs(closing))}</Text>
           </View>
         </View>

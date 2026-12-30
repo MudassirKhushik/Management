@@ -75,7 +75,7 @@ export default async function MonthlyReport({ searchParams }: { searchParams: Re
           { name: "Sales", money: true, value: (d) => formatPKR(d.sales), total: formatPKR(totals.sales) },
           { name: "Profit", money: true, value: (d) => formatPKR(d.profit), total: formatPKR(totals.grossProfit) },
           { name: "Received", money: true, value: (d) => formatPKR(d.received), total: formatPKR(totals.received) },
-          { name: "Paid out", money: true, value: (d) => formatPKR(d.out), total: formatPKR(totals.paidToVendors + totals.expenses) },
+          { name: "Paid out", money: true, value: (d) => formatPKR(d.out), total: formatPKR(totals.paidOut) },
         ]}
       />
     </ReportPage>

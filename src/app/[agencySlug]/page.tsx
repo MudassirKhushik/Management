@@ -8,6 +8,7 @@ export default async function HomePage({ params }: { params: Promise<{ agencySlu
   const { agencySlug } = await params;
   const site = await getSite(agencySlug);
   if (!site) notFound();
+  if (!site.publicSiteEnabled) return null; // the layout says so
   const base = await getSiteBase(agencySlug);
 
   return (

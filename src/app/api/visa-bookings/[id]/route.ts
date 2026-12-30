@@ -5,6 +5,7 @@ import { prisma } from "@/src/lib/prisma";
 import { auth } from "../../../../../auth";
 import { recomputeBookingPaymentStatus } from "@/src/lib/paymentHelpers";
 import { visaRows } from "@/src/lib/sectionBuilders";
+import { readBookingAgent } from "@/src/lib/agentInput";
 import { assertVendorsOwned } from "@/src/lib/tenantChecks";
 import { num, routeError } from "@/src/lib/validation";
 
@@ -20,7 +21,7 @@ export async function GET(request: Request, { params }: RouteParams) {
 
     const booking = await prisma.visaBooking.findUnique({
       where: { id },
-      include: { entries: { include: { vendor: true } } },
+      include: { agent: { select: { name: true } }, entries: { include: { vendor: true } } },
     });
 
     if (!booking || booking.agencyId !== session.user.agencyId) {
@@ -57,6 +58,7 @@ export async function PUT(request: Request, { params }: RouteParams) {
     // Validate everything BEFORE touching the database.
     const entries = visaRows(body.entries);
     await assertVendorsOwned(agencyId, body.entries);
+    const agent = await readBookingAgent(agencyId, body);
 
     // One transaction: if the update fails the old rows are NOT lost.
     const booking = await prisma.$transaction(
@@ -76,6 +78,7 @@ export async function PUT(request: Request, { params }: RouteParams) {
             paymentType: body.paymentType || null,
             note: body.note || null,
             showBreakdown: !!body.showBreakdown,
+            ...agent,
             // paymentStatus and voucherNumber are deliberately NOT taken from
             // the body — status is recomputed below, voucherNumber is set once.
             entries: { create: entries },

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
+import { PlanSelect } from "@/src/components/admin/PlanSelect";
 import { PaymentHistory } from "@/src/components/admin/PaymentHistory";
 import { toDay } from "@/src/lib/subscription";
 
@@ -18,6 +19,7 @@ export default function EditAgencyPage() {
   const [primaryColor, setPrimaryColor] = useState("#D2232A");
   const [publicSiteEnabled, setPublicSiteEnabled] = useState(true);
   const [customDomain, setCustomDomain] = useState(""); // Naya state consistent variable keep karne ke liye
+  const [plan, setPlan] = useState("advanced");
   const [dueDate, setDueDate] = useState("");
   const [loginEmail, setLoginEmail] = useState("");
   const [loading, setLoading] = useState(true);
@@ -36,6 +38,7 @@ export default function EditAgencyPage() {
         setPrimaryColor(data.primaryColor || "#D2232A");
         setPublicSiteEnabled(data.publicSiteEnabled ?? true);
         setCustomDomain(data.customDomain || ""); // Prefill custom domain from DB
+        setPlan(data.plan);
         setDueDate(data.subscriptionDueAt ? toDay(data.subscriptionDueAt) : "");
         setLoginEmail(data.users?.[0]?.email || "—");
       } catch (err) {
@@ -68,6 +71,7 @@ export default function EditAgencyPage() {
           publicSiteEnabled,
           customDomain: cleanDomain,
           subscriptionDueAt: dueDate || null,
+          plan,
         }),
       });
 
@@ -126,6 +130,8 @@ export default function EditAgencyPage() {
             e.g. travelcraftours.com. The domain must also be added in Vercel and its DNS pointed there.
           </p>
         </div>
+
+        <PlanSelect value={plan} onChange={setPlan} />
 
         <div>
           <label htmlFor="due" className="block text-sm mb-1">Subscription due date (optional)</label>

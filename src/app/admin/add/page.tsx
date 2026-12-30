@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { PlanSelect } from "@/src/components/admin/PlanSelect";
 
 const BRAND = "#D2232A";
 
@@ -13,6 +14,7 @@ export default function AddAgencyPage() {
   const [primaryColor, setPrimaryColor] = useState("#D2232A");
   const [publicSiteEnabled, setPublicSiteEnabled] = useState(true);
   const [customDomain, setCustomDomain] = useState(""); // Naya State Add Kiya
+  const [plan, setPlan] = useState("basic");
   const [dueDate, setDueDate] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -39,6 +41,7 @@ export default function AddAgencyPage() {
         publicSiteEnabled, 
         customDomain: cleanDomain, 
         subscriptionDueAt: dueDate || null,
+          plan,
         email, 
         password 
       }),
@@ -97,6 +100,8 @@ export default function AddAgencyPage() {
             Bina http:// ya www ke likhein (e.g., agencyA.com). Khali chorne par default slug chalega.
           </p>
         </div>
+
+        <PlanSelect value={plan} onChange={setPlan} />
 
         <div>
           <label htmlFor="due" className="block text-sm mb-1">Subscription due date (optional)</label>
