@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { Site } from "@/src/lib/site";
 import { MobileMenu } from "./MobileMenu";
-import { siteLinks, WhatsAppLink } from "./shared";
+import { ChatLabel, siteLinks, WhatsAppLink } from "./shared";
 
 export function SiteHeader({ site, base }: { site: Site; base: string }) {
   const links = siteLinks(site, base);
@@ -20,11 +20,11 @@ export function SiteHeader({ site, base }: { site: Site; base: string }) {
           {links.map((l) => (
             <Link key={l.name} href={l.href} className="font-medium text-ink underline-offset-8 hover:text-brand hover:underline">{l.name}</Link>
           ))}
-          <WhatsAppLink site={site} className="rounded-md bg-brand px-5 py-3 font-semibold text-white hover:bg-ink">WhatsApp us</WhatsAppLink>
+          <WhatsAppLink site={site} className="rounded-md bg-brand px-5 py-3 font-semibold text-white hover:bg-ink"><ChatLabel>WhatsApp us</ChatLabel></WhatsAppLink>
         </nav>
         <MobileMenu>
           {links.map((l) => <Link key={l.name} href={l.href} className="border-b border-ink/10 py-4 text-lg font-medium text-ink">{l.name}</Link>)}
-          <WhatsAppLink site={site} className="mt-5 rounded-md bg-brand px-5 py-3.5 text-center font-semibold text-white">WhatsApp us</WhatsAppLink>
+          <WhatsAppLink site={site} className="mt-5 rounded-md bg-brand px-5 py-3.5 text-center font-semibold text-white"><ChatLabel>WhatsApp us</ChatLabel></WhatsAppLink>
         </MobileMenu>
       </div>
     </header>

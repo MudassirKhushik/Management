@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { Hero } from "@/src/components/agency/Hero";
-import { About, Contact, Faq, Gallery, Packages, Services } from "@/src/components/agency/Sections";
-import { WhatsAppLink } from "@/src/components/agency/shared";
+import { About, Contact, Faq, Gallery, Packages, PlanTrip, Services } from "@/src/components/agency/Sections";
+import { ChatIcon, WhatsAppLink } from "@/src/components/agency/shared";
 import { getSite, getSiteBase } from "@/src/lib/site";
 
 export default async function HomePage({ params }: { params: Promise<{ agencySlug: string }> }) {
@@ -19,11 +19,13 @@ export default async function HomePage({ params }: { params: Promise<{ agencySlu
       <Gallery site={site} />
       <Faq />
       <Contact site={site} base={base} />
+      <PlanTrip site={site} />
       <WhatsAppLink
         site={site}
-        className="fixed bottom-5 right-5 z-40 rounded-full bg-[#0B7A43] px-5 py-3.5 text-sm font-semibold text-white shadow-lg hover:bg-[#096236] md:hidden"
+        className="fixed bottom-5 right-5 z-40 rounded-full bg-[#0B7A43] p-4 text-white shadow-lg hover:bg-[#096236] md:hidden"
       >
-        WhatsApp
+        <ChatIcon className="size-6" />
+        <span className="sr-only">Chat on WhatsApp</span>
       </WhatsAppLink>
     </>
   );

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { Site } from "@/src/lib/site";
 import { HeroImages } from "./HeroImages";
-import { images, WhatsAppLink } from "./shared";
+import { ChatLabel, images, WhatsAppLink } from "./shared";
 
 export function Hero({ site, base }: { site: Site; base: string }) {
   const photos = images(site, "carousel").map((m) => m.url);
@@ -22,7 +22,7 @@ export function Hero({ site, base }: { site: Site; base: string }) {
         </p>
         <div className="mt-10 flex flex-wrap gap-3">
           <Link href={`${base}/#packages`} className="rounded-md bg-brand px-8 py-4 text-lg font-semibold text-white hover:bg-white hover:text-ink">See packages</Link>
-          <WhatsAppLink site={site} className="rounded-md border border-white/60 bg-black/20 px-8 py-4 text-lg font-semibold text-white hover:bg-white hover:text-ink">WhatsApp us</WhatsAppLink>
+          <WhatsAppLink site={site} className="rounded-md border border-white/60 bg-black/20 px-8 py-4 text-lg font-semibold text-white hover:bg-white hover:text-ink"><ChatLabel>Chat on WhatsApp</ChatLabel></WhatsAppLink>
         </div>
       </div>
     </section>

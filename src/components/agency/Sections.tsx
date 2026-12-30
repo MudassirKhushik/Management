@@ -2,7 +2,9 @@ import Link from "next/link";
 import { IconFlight, IconGroup, IconHotel, IconPackage, IconTransport, IconVisa } from "@/src/components/portal/NavIcons";
 import { FAQS, SERVICES } from "@/src/config/agency-data";
 import type { Site } from "@/src/lib/site";
-import { images, SectionTitle, WhatsAppLink } from "./shared";
+import { whatsAppDigits } from "@/src/lib/whatsapp";
+import { ChatLabel, images, SectionTitle, WhatsAppLink } from "./shared";
+import { TripForm } from "./TripForm";
 
 const SERVICE_ICONS = { package: IconPackage, flight: IconFlight, hotel: IconHotel, visa: IconVisa, transport: IconTransport, group: IconGroup };
 
@@ -53,7 +55,7 @@ export function Services({ site }: { site: Site }) {
         <h2 className="font-display text-4xl font-bold leading-none md:text-6xl">What we arrange</h2>
         <p className="mt-4 max-w-sm text-lg">Take the whole trip from us, or only the part you need.</p>
         <WhatsAppLink site={site} className="mt-8 self-start rounded-md bg-white px-7 py-3.5 font-semibold text-ink hover:bg-ink hover:text-white">
-          Ask us about a trip
+          <ChatLabel>Ask us about a trip</ChatLabel>
         </WhatsAppLink>
       </div>
       <ul className="grid gap-x-10 gap-y-10 px-5 py-16 sm:grid-cols-2 md:px-8 lg:py-28 lg:pl-14 lg:pr-[max(2rem,calc((100vw-80rem)/2+2rem))]">
@@ -65,6 +67,9 @@ export function Services({ site }: { site: Site }) {
               <div>
                 <h3 className="font-display text-3xl font-bold leading-none">{s.title}</h3>
                 <p className="mt-2 text-white/80">{s.body}</p>
+                <WhatsAppLink site={site} about={s.title} className="mt-3 inline-block border-b-2 border-brand pb-0.5 font-semibold text-white hover:border-white">
+                  <ChatLabel>Ask on WhatsApp</ChatLabel>
+                </WhatsAppLink>
               </div>
             </li>
           );
@@ -151,11 +156,29 @@ export function Contact({ site, base }: { site: Site; base: string }) {
   return (
     <section className="bg-brand text-white">
       <div className={`${wrap} flex flex-col gap-8 py-16 md:flex-row md:items-center md:justify-between md:py-20`}>
-        <h2 className="max-w-2xl font-display text-5xl font-bold leading-none md:text-6xl">Tell us your dates and we will plan the rest</h2>
+        <div className="max-w-2xl">
+          <h2 className="font-display text-5xl font-bold leading-none md:text-6xl">Tell us your dates and we will plan the rest</h2>
+          {site.whatsappNumber && <p className="mt-4 text-lg">WhatsApp: <span className="font-semibold">{site.whatsappNumber}</span></p>}
+        </div>
         <div className="flex flex-wrap gap-3">
-          <WhatsAppLink site={site} className="rounded-md bg-white px-8 py-4 text-lg font-semibold text-ink hover:bg-ink hover:text-white">WhatsApp us</WhatsAppLink>
+          <WhatsAppLink site={site} className="rounded-md bg-white px-8 py-4 text-lg font-semibold text-ink hover:bg-ink hover:text-white"><ChatLabel>Chat on WhatsApp</ChatLabel></WhatsAppLink>
           <Link href={`${base}/#packages`} className="rounded-md border border-white px-8 py-4 text-lg font-semibold text-white hover:bg-white hover:text-ink">See packages</Link>
         </div>
+      </div>
+    </section>
+  );
+}
+
+// The form writes a WhatsApp message, so without a number there is nothing to show.
+export function PlanTrip({ site }: { site: Site }) {
+  if (!site.whatsappNumber) return null;
+  const suggestions = [...new Set([...site.packages.map((p) => p.title), ...SERVICES.map((s) => s.title)])];
+  return (
+    <section id="plan-your-trip" className={`${section} bg-paper`}>
+      <div className="mx-auto max-w-5xl px-5 md:px-8">
+        <p className="mb-3 text-lg font-semibold text-brand">Plan your trip</p>
+        <SectionTitle title="Start your travel enquiry" note="Share a few details and we will continue the conversation on WhatsApp." />
+        <TripForm agencyName={site.name} whatsappDigits={whatsAppDigits(site.whatsappNumber)} suggestions={suggestions} />
       </div>
     </section>
   );

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { InquiryForm } from "@/src/components/agency/InquiryForm";
-import { WhatsAppLink } from "@/src/components/agency/shared";
+import { ChatLabel, WhatsAppLink } from "@/src/components/agency/shared";
 import { getSite, getSiteBase } from "@/src/lib/site";
 
 type Props = { params: Promise<{ agencySlug: string; id: string }> };
@@ -42,7 +42,7 @@ export default async function PackagePage({ params }: Props) {
           <p className="mt-2 text-white/80">Leave your number and we will call you with dates and prices.</p>
           <InquiryForm packageId={pkg.id} />
           <WhatsAppLink site={site} about={pkg.title} className="mt-4 block rounded-md border border-white/60 px-6 py-3.5 text-center font-semibold text-white hover:bg-white hover:text-ink">
-            Ask on WhatsApp
+            <ChatLabel>Ask on WhatsApp</ChatLabel>
           </WhatsAppLink>
         </aside>
       </div>

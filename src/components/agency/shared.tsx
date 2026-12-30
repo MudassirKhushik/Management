@@ -33,6 +33,22 @@ export function WhatsAppLink({ site, about, className, children }: LinkProps) {
   );
 }
 
+export const ChatIcon = ({ className }: { className: string }) => (
+  <svg aria-hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className={className}>
+    <path d="M7.9 20A9 9 0 1 0 4 16.1L2 22z" />
+  </svg>
+);
+
+// Button content: a chat bubble before the words.
+export function ChatLabel({ children }: { children: React.ReactNode }) {
+  return (
+    <span className="inline-flex items-center justify-center gap-2.5 align-middle">
+      <ChatIcon className="size-[1.2em] shrink-0" />
+      {children}
+    </span>
+  );
+}
+
 export function SectionTitle({ title, note }: { title: string; note?: string }) {
   return (
     <div className="mb-10 max-w-2xl md:mb-14">
