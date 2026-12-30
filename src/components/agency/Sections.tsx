@@ -67,9 +67,6 @@ export function Services({ site }: { site: Site }) {
               <div>
                 <h3 className="font-display text-3xl font-bold leading-none">{s.title}</h3>
                 <p className="mt-2 text-white/80">{s.body}</p>
-                <WhatsAppLink site={site} about={s.title} className="mt-3 inline-block border-b-2 border-brand pb-0.5 font-semibold text-white hover:border-white">
-                  <ChatLabel>Ask on WhatsApp</ChatLabel>
-                </WhatsAppLink>
               </div>
             </li>
           );
