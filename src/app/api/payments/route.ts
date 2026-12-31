@@ -11,7 +11,7 @@ import {
   updateBookingPaymentStatus,
 } from "@/src/lib/paymentHelpers";
 import { num, routeError } from "@/src/lib/validation";
-import { sumPayments, computeAutoPaymentStatus } from "@/src/lib/pricingCalculations";
+import { amountFromPkr, sumPayments, computeAutoPaymentStatus } from "@/src/lib/pricingCalculations";
 
 // GET /api/payments?bookingType=hotel&bookingId=xxxx — payment history for one booking
 export async function GET(request: Request) {
@@ -60,7 +60,8 @@ export async function POST(request: Request) {
     if (!bookingType || !bookingId || !VALID_BOOKING_TYPES.includes(bookingType)) {
       return NextResponse.json({ error: "bookingType and bookingId are required" }, { status: 400 });
     }
-    const amount = num(body.amount, "Amount");
+    const inPkr = body.amountPkr !== undefined;
+    let amount = num(inPkr ? body.amountPkr : body.amount, "Amount");
     if (amount <= 0) {
       return NextResponse.json({ error: "amount must be greater than 0" }, { status: 400 });
     }
@@ -81,6 +82,14 @@ export async function POST(request: Request) {
       if (!account || account.agencyId !== session.user.agencyId) {
         return NextResponse.json({ error: "Invalid bank account" }, { status: 400 });
       }
+    }
+
+    // The forms send what was received in PKR. Only hotel bookings are in another currency.
+    if (inPkr && "exchangeRate" in booking && bookingType === "hotel") {
+      const earlier = await prisma.payment.findMany({ where: { bookingType, bookingId }, select: { amount: true } });
+      const remaining = (await getBookingNetTotal(bookingType, bookingId)) - sumPayments(earlier);
+      amount = amountFromPkr(amount, Number(booking.exchangeRate), remaining);
+      if (amount <= 0) return NextResponse.json({ error: "This amount is too small." }, { status: 400 });
     }
 
     const payment = await prisma.payment.create({

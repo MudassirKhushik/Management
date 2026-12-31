@@ -403,6 +403,7 @@ export default function EditHotelBookingPage() {
           onChange={(field, value) => setFooter((f) => ({ ...f, [field]: value }))}
           grossBuying={grossBuying}
           grossSelling={grossSelling}
+          currency={header.currency}
           rate={header.currency === "PKR" ? 1 : parseFloat(exchangeRate) || 0}
           bookingId={copying ? undefined : id}
           bookingType="hotel"
@@ -422,7 +423,7 @@ export default function EditHotelBookingPage() {
 
       {!copying && (
         <div className="mt-5">
-        <PaymentHistorySection bookingType="hotel" bookingId={id} netTotal={totals.netTotal} currency={header.currency} />
+        <PaymentHistorySection bookingType="hotel" bookingId={id} netTotal={totals.netTotal} currency={header.currency} rate={parseFloat(exchangeRate) || 1} />
         </div>
       )}
     </div>

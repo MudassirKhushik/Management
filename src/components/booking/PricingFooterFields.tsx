@@ -17,13 +17,14 @@
 
 "use client";
 
+import { PkrNote } from "@/src/components/booking/PkrNote";
 import { formatAmount } from "@/src/lib/formatMoney";
 import { todayInPakistan } from "@/src/lib/subscription";
 import { announcePayments, onPaymentsChanged } from "@/src/lib/paymentsChanged";
 import { useEffect, useState } from "react";
 import { AgentCommission } from "@/src/components/booking/AgentCommission";
 import { FooterData, PAYMENT_TYPES } from "@/src/lib/sharedBookingFields";
-import { calculateFooterTotals, sumPayments, calculateRemainingBalance, remainingBalanceTier } from "@/src/lib/pricingCalculations";
+import { amountFromPkr, calculateFooterTotals, sumPayments, calculateRemainingBalance, remainingBalanceTier } from "@/src/lib/pricingCalculations";
 
 const inputClass =
   "w-full border bg-white text-sm";
@@ -56,6 +57,7 @@ type Props = {
   showProfit?: boolean;
   forQuotation?: boolean; // no payments and no agent yet
   rate?: number; // PKR for 1 unit of the booking's currency
+  currency?: string; // the booking's currency; payments are always typed in PKR
   // If provided (Edit page), Total Paid/Remaining are read-only, computed
   // from the real payment ledger. Omit on Add — see the initialPaid* props
   // below for the Add-mode equivalent.
@@ -94,6 +96,7 @@ export default function PricingFooterFields({
   showProfit = true,
   forQuotation = false,
   rate = 1,
+  currency = "PKR",
   bookingId,
   bookingType = "hotel",
   initialPaidAmount = "",
@@ -166,7 +169,7 @@ export default function PricingFooterFields({
         body: JSON.stringify({
           bookingType,
           bookingId,
-          amount: amt,
+          amountPkr: amt,
           paidOn: todayInPakistan(),
           bankAccountId: isBankPayment ? quickBankAccountId || null : null,
         }),
@@ -187,7 +190,8 @@ export default function PricingFooterFields({
   // Add mode: remaining is computed live from whatever the staff is typing
   // into "Total Paid Amount" (not yet saved). Edit mode: from the real
   // ledger fetched above (and refetched after a quick-add).
-  const effectivePaid = isAddMode ? parseFloat(initialPaidAmount) || 0 : totalPaid;
+  const effectivePaid = isAddMode ? amountFromPkr(parseFloat(initialPaidAmount) || 0, rate, totals.netTotal) : totalPaid;
+  const unit = currency === "PKR" ? "" : ` (${currency})`;
   const remaining = Math.max(0, totals.netTotal - effectivePaid);
   const tier = remainingBalanceTier(remaining, totals.netTotal);
 
@@ -211,7 +215,7 @@ export default function PricingFooterFields({
           // Payment record gets created right after the booking is saved.
           <div className="rounded-lg border border-ink/10 bg-paper px-3 py-2.5">
             <label className="text-xs text-gray-600 mb-0.5 block">
-              Total Paid Amount
+              Amount received <strong className="font-bold text-ink">(PKR)</strong>
             </label>
             <input
               type="number"
@@ -221,12 +225,13 @@ export default function PricingFooterFields({
               value={initialPaidAmount}
               onChange={(e) => onInitialPaidAmountChange(e.target.value)}
             />
+            <PkrNote currency={currency} rate={rate} pkr={initialPaidAmount} />
           </div>
         ) : (
-          <StatBox label="Total Paid" value={formatAmount(totalPaid)} valueClassName="text-emerald-700" />
+          <StatBox label={`Total Paid${unit}`} value={formatAmount(totalPaid)} valueClassName="text-emerald-700" />
         )}
         {!forQuotation && <StatBox
-          label="Remaining"
+          label={`Remaining${unit}`}
           value={tier === "paid" ? "Paid in full" : formatAmount(remaining)}
           valueClassName={TIER_CLASS[tier]}
         />}
@@ -239,14 +244,14 @@ export default function PricingFooterFields({
       {!isAddMode && (
         <div className="mb-4 rounded-lg border border-ink/10 bg-paper p-3">
           <p className="text-xs text-gray-600 mb-2">
-            Record a Payment
+            Record a payment received in <strong className="font-bold text-ink">PKR</strong>
           </p>
           <div className={`grid grid-cols-1 ${isBankPayment ? "sm:grid-cols-3" : "sm:grid-cols-2"} gap-2`}>
             <input
               type="number"
               step="0.01"
               className={inputClass}
-              placeholder="Amount received"
+              placeholder="Amount received in PKR"
               value={quickAmount}
               onChange={(e) => setQuickAmount(e.target.value)}
             />
@@ -274,6 +279,7 @@ export default function PricingFooterFields({
               {quickSaving ? "Adding..." : "Add Payment"}
             </button>
           </div>
+          <PkrNote currency={currency} rate={rate} pkr={quickAmount} />
           {quickError && <p className="text-red-700 text-xs font-medium mt-2">{quickError}</p>}
           {quickSuccess && <p className="text-emerald-700 text-xs font-medium mt-2">Payment recorded — totals updated above.</p>}
         </div>

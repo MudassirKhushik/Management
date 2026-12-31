@@ -187,6 +187,14 @@ export function sumPayments(payments: PaymentForCalc[]): number {
   return payments.reduce((sum, p) => sum + (p.amount || 0), 0);
 }
 
+// Staff always type what they received in PKR, but a hotel booking is kept in its
+// own currency (SAR, USD...). `remaining` is what the client still owes, in that
+// currency: a payment within Rs 1 of it settles the booking exactly.
+export function amountFromPkr(pkr: number, rate: number, remaining: number): number {
+  if (!(rate > 0) || rate === 1) return round2(pkr);
+  return remaining > 0 && Math.abs(remaining * rate - pkr) < 1 ? round2(remaining) : round2(pkr / rate);
+}
+
 export function calculateRemainingBalance(netTotal: number, payments: PaymentForCalc[]): number {
   const totalPaid = sumPayments(payments);
   const remaining = netTotal - totalPaid;

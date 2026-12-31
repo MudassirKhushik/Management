@@ -127,7 +127,7 @@ export function BookingTable({ kind, rows, searching, children }: Props) {
                   {payingId === b.id && (
                     <tr className="border-t border-ink/10 bg-paper">
                       <td colSpan={7} className="px-5 py-4">
-                        <QuickPaymentForm compact currency={b.currency} saving={busy} onSubmit={(p) => pay(b.id, p)} />
+                        <QuickPaymentForm compact currency={b.currency} rate={b.rate} saving={busy} onSubmit={(p) => pay(b.id, p)} />
                       </td>
                     </tr>
                   )}

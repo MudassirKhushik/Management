@@ -82,7 +82,7 @@ export default function AddHotelBookingPage() {
             body: JSON.stringify({
               bookingType: "hotel",
               bookingId: newBooking.id,
-              amount: paidAmt,
+              amountPkr: paidAmt,
               paidOn: todayInPakistan(),
               bankAccountId: initialBankAccountId || null,
             }),
@@ -359,6 +359,7 @@ export default function AddHotelBookingPage() {
           onChange={(field, value) => setFooter((f) => ({ ...f, [field]: value }))}
           grossBuying={grossBuying}
           grossSelling={grossSelling}
+          currency={header.currency}
           rate={header.currency === "PKR" ? 1 : parseFloat(exchangeRate) || 0}
           initialPaidAmount={initialPaidAmount}
           onInitialPaidAmountChange={setInitialPaidAmount}

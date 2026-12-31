@@ -7,6 +7,7 @@
 
 "use client";
 
+import { PkrNote } from "@/src/components/booking/PkrNote";
 import { todayInPakistan } from "@/src/lib/subscription";
 import { useEffect, useState } from "react";
 
@@ -22,7 +23,7 @@ type BankAccount = {
 };
 
 export type QuickPaymentPayload = {
-  amount: number;
+  amountPkr: number;
   paidOn: string;
   bankAccountId: string | null;
   note: string | null;
@@ -33,11 +34,13 @@ export default function QuickPaymentForm({
   saving = false,
   compact = false,
   currency,
+  rate = 1,
 }: {
   onSubmit: (payload: QuickPaymentPayload) => Promise<void> | void;
   saving?: boolean;
   compact?: boolean;
-  currency?: string;
+  currency?: string; // of the booking; the amount itself is always typed in PKR
+  rate?: number; // PKR for 1 unit of that currency
 }) {
   const [bankAccounts, setBankAccounts] = useState<BankAccount[]>([]);
   const [amount, setAmount] = useState("");
@@ -67,7 +70,7 @@ export default function QuickPaymentForm({
       return;
     }
     await onSubmit({
-      amount: amt,
+      amountPkr: amt,
       paidOn,
       bankAccountId: method === "Bank Transfer" ? bankAccountId : null,
       note: note || null,
@@ -79,8 +82,8 @@ export default function QuickPaymentForm({
   return (
     <form onSubmit={handleSubmit} className={`grid grid-cols-1 ${compact ? "sm:grid-cols-5" : "sm:grid-cols-4"} gap-3 items-end`}>
       <div>
-        <label className={labelClass}>Amount{currency ? ` (${currency})` : ""}</label>
-        <input type="number" step="0.01" className={inputClass} value={amount} onChange={(e) => setAmount(e.target.value)} />
+        <label className={labelClass}>Amount received <strong className="font-bold text-ink">(PKR)</strong></label>
+        <input type="number" step="0.01" placeholder="PKR" aria-label="Amount received in PKR" className={inputClass} value={amount} onChange={(e) => setAmount(e.target.value)} />
       </div>
       <div>
         <label className={labelClass}>Date</label>
@@ -129,6 +132,7 @@ export default function QuickPaymentForm({
           <input type="text" className={inputClass} value={note} onChange={(e) => setNote(e.target.value)} />
         </div>
       )}
+      <div className={`empty:hidden ${compact ? "sm:col-span-5" : "sm:col-span-4"}`}><PkrNote currency={currency} rate={rate} pkr={amount} /></div>
       {error && <p className="sm:col-span-5 text-red-700 text-sm font-medium">{error}</p>}
     </form>
   );

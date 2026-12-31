@@ -8,7 +8,7 @@
 "use client";
 
 import { formatDateDDMMYYYY } from "@/src/lib/formatDate";
-import { formatAmount } from "@/src/lib/formatMoney";
+import { formatAmount, formatPKR } from "@/src/lib/formatMoney";
 import { announcePayments, onPaymentsChanged } from "@/src/lib/paymentsChanged";
 import { useEffect, useState } from "react";
 import { calculateRemainingBalance, sumPayments, remainingBalanceTier } from "@/src/lib/pricingCalculations";
@@ -41,12 +41,14 @@ export default function PaymentHistorySection({
   bookingId,
   netTotal,
   currency,
+  rate = 1,
   readOnly = false,
 }: {
   bookingType: "hotel" | "transport" | "flight" | "visa" | "package";
   bookingId: string;
   netTotal: number;
   currency: string;
+  rate?: number; // PKR for 1 unit of that currency
   // Item 3 (round 3): View page passes readOnly — hides the add-payment
   // form and the per-payment Remove button, keeping the list + totals
   // visible. Edit/Manage stay fully editable.
@@ -110,6 +112,9 @@ export default function PaymentHistorySection({
     }
   }
 
+  const foreign = currency !== "PKR" && rate > 0;
+  const pkr = (amount: number) => foreign && <p className="text-xs text-gray-600">{formatPKR(amount * rate)}</p>;
+
   return (
     <div className="rounded-xl border border-ink/10 bg-white shadow-xs p-5">
       <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
@@ -125,16 +130,19 @@ export default function PaymentHistorySection({
         <div className="rounded-lg border border-ink/10 bg-paper px-3 py-2.5">
           <p className="text-xs text-gray-600 mb-0.5">Total Price</p>
           <p className="text-sm font-bold text-ink">{currency} {formatAmount(netTotal)}</p>
+          {pkr(netTotal)}
         </div>
         <div className="rounded-lg border border-ink/10 bg-paper px-3 py-2.5">
           <p className="text-xs text-gray-600 mb-0.5">Total Paid</p>
           <p className="text-sm font-bold text-emerald-700">{currency} {formatAmount(totalPaid)}</p>
+          {pkr(totalPaid)}
         </div>
         <div className="rounded-lg border border-ink/10 bg-paper px-3 py-2.5">
           <p className="text-xs text-gray-600 mb-0.5">Remaining</p>
           <p className="text-sm font-bold" style={{ color: "var(--brand)" }}>
             {currency} {formatAmount(remaining)}
           </p>
+          {pkr(remaining)}
         </div>
       </div>
 
@@ -151,7 +159,7 @@ export default function PaymentHistorySection({
                 >
                   <div>
                     <span className="font-semibold text-ink">
-                      {currency} {formatAmount(p.amount)}
+                      {foreign ? `${formatPKR(p.amount * rate)} (${currency} ${formatAmount(p.amount)})` : `${currency} ${formatAmount(p.amount)}`}
                     </span>
                     <span className="text-gray-600"> on {formatDateDDMMYYYY(p.paidOn)}</span>
                     <span className="text-gray-600">
@@ -174,7 +182,7 @@ export default function PaymentHistorySection({
             </div>
           )}
 
-          {!readOnly && <QuickPaymentForm currency={currency} onSubmit={handleAddPayment} saving={saving} />}
+          {!readOnly && <QuickPaymentForm currency={currency} rate={rate} onSubmit={handleAddPayment} saving={saving} />}
           {error && <p className="text-red-700 text-sm font-medium mt-2">{error}</p>}
         </>
       )}

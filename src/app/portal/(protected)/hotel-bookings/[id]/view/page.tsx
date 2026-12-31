@@ -217,6 +217,7 @@ export default function ViewHotelBookingPage() {
         bookingId={booking.id}
         netTotal={totals.netTotal}
         currency={booking.currency}
+        rate={booking.exchangeRate || 1}
         readOnly
       />
     </div>
