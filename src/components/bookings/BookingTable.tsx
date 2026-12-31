@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import QuickPaymentForm, { type QuickPaymentPayload } from "@/src/components/booking/QuickPaymentForm";
 import { IconAction } from "@/src/components/portal/IconAction";
-import { IconCash, IconCopy, IconEdit, IconEye, IconInvoice, IconTrash, IconVoucher } from "@/src/components/portal/NavIcons";
+import { IconCash, IconChat, IconCopy, IconEdit, IconEye, IconInvoice, IconTrash, IconVoucher } from "@/src/components/portal/NavIcons";
 import { EmptyState, PaymentBadge } from "@/src/components/portal/ui";
 import { BOOKING_KINDS, type BookingKind } from "@/src/lib/bookingKinds";
 import type { BookingListRow } from "@/src/lib/bookingList";
@@ -107,7 +107,14 @@ export function BookingTable({ kind, rows, searching, children }: Props) {
                     <td>
                       <div className="-my-1.5 ml-auto grid w-32 grid-cols-4">
                         <IconAction label="Record payment" onClick={() => setPayingId(payingId === b.id ? null : b.id)}><IconCash /></IconAction>
-                        {b.voucherKey && <SendOnWhatsApp kind={kind} row={b} />}
+                        {b.voucherKey ? (
+                          <SendOnWhatsApp kind={kind} row={b} />
+                        ) : (
+                          <span className="relative">
+                            <IconAction label="Send on WhatsApp: in the Pro plan" href="/portal/settings"><IconChat /></IconAction>
+                            <span aria-hidden="true" className="pointer-events-none absolute right-1 top-1 size-2 rounded-full bg-amber-400" />
+                          </span>
+                        )}
                         <IconAction label="View" href={`${path}/${b.id}/view`}><IconEye /></IconAction>
                         <IconAction label="Edit" href={`${path}/${b.id}/edit`}><IconEdit /></IconAction>
                         <IconAction label="Copy booking" href={`${path}/${b.id}/edit?copy=1`}><IconCopy /></IconAction>

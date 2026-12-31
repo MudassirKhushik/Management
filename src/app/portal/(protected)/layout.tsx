@@ -12,7 +12,7 @@ import { RailNavLink, SidebarBrand, SidebarLogoutButton, SidebarSectionLabel } f
 import SidebarShell from "@/src/components/portal/SidebarShell";
 import { AgencyThemeProvider } from "@/src/hooks/useAgencyTheme";
 import { countUnread } from "@/src/lib/notifications";
-import { planHas, type Feature } from "@/src/lib/plans";
+import { FEATURES, planHas, type Feature } from "@/src/lib/plans";
 import { prisma } from "@/src/lib/prisma";
 import { getSubscriptionState } from "@/src/lib/subscription";
 
@@ -87,7 +87,7 @@ export default async function PortalLayout({ children }: { children: React.React
                 href={link.href}
                 icon={<link.Icon />}
                 hideInRail={link.hideInRail}
-                locked={!!link.feature && !!dbAgency && !planHas(dbAgency.plan, link.feature)}
+                lockedPlan={link.feature && dbAgency && !planHas(dbAgency.plan, link.feature) ? FEATURES[link.feature].plan : undefined}
                 showUnread={link.href === "/portal/notifications"}
               >
                 {link.name}

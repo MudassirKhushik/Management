@@ -4,7 +4,9 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { UnreadBadge } from "@/src/components/notifications/Unread";
 import { useSidebar } from "./SidebarContext";
-import { IconLock, IconLogout } from "./NavIcons";
+import { PlanBadge } from "@/src/components/plan/PlanBadge";
+import { PLANS, type Plan } from "@/src/lib/plans";
+import { IconLogout } from "./NavIcons";
 
 export function RailNavLink({
   href,
@@ -13,7 +15,7 @@ export function RailNavLink({
   indent = false,
   hideInRail = false,
   showUnread = false,
-  locked = false,
+  lockedPlan,
 }: {
   href: string;
   icon?: React.ReactNode;
@@ -24,7 +26,7 @@ export function RailNavLink({
   // icons read far better at 64px than sixteen near-identical ones.
   hideInRail?: boolean;
   showUnread?: boolean;
-  locked?: boolean; // not in this agency's plan; the page says which plan has it
+  lockedPlan?: Plan; // the plan this needs, when the agency's own plan does not have it
 }) {
   const { collapsed } = useSidebar();
   const pathname = usePathname();
@@ -38,15 +40,16 @@ export function RailNavLink({
   return (
     <Link
       href={href}
-      title={collapsed ? String(children) : undefined}
+      title={collapsed ? `${children}${lockedPlan ? ` (${PLANS[lockedPlan].name} plan)` : ""}` : undefined}
       aria-current={active ? "page" : undefined}
       className={`relative flex items-center rounded-lg text-sm transition-colors ${
         collapsed ? "justify-center h-11 w-11 shrink-0 mx-auto" : `gap-3 px-4 py-2.5 ${indent ? "pl-6" : ""}`
       } ${active ? "bg-brand text-white font-semibold" : "text-white/85 hover:bg-white/10 hover:text-white"}`}
     >
       {icon && <span className="shrink-0">{icon}</span>}
-      {!collapsed && <span className="truncate">{children}</span>}
-      {locked && !collapsed && <span className="ml-auto shrink-0 text-white/60"><IconLock /></span>}
+      {!collapsed && <span className={lockedPlan ? "leading-tight" : "truncate"}>{children}</span>}
+      {lockedPlan && !collapsed && <PlanBadge plan={lockedPlan} crown={false} className="ml-auto" />}
+      {lockedPlan && collapsed && <span aria-hidden="true" className={`absolute right-1 top-1 size-2 rounded-full ${lockedPlan === "advanced" ? "bg-violet-300" : "bg-amber-400"}`} />}
       {showUnread && <UnreadBadge className={`bg-white text-ink ${collapsed ? "absolute -right-0.5 -top-0.5" : "ml-auto"}`} />}
     </Link>
   );

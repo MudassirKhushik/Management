@@ -30,7 +30,7 @@ export async function GET() {
   const [bookings, documents] = await Promise.all([bookingsThisMonth(agency.id), documentsThisMonth(agency.id)]);
 
   return NextResponse.json({
-    usage: { plan: isPlan(agency.plan) ? PLANS[agency.plan].name : agency.plan, limit: monthlyLimit(agency.plan), bookings, documents },
+    usage: { planKey: agency.plan, plan: isPlan(agency.plan) ? PLANS[agency.plan].name : agency.plan, limit: monthlyLimit(agency.plan), bookings, documents },
     name: agency.name,
     logoUrl: agency.logoUrl,
     aboutImageUrl: agency.aboutImageUrl,
