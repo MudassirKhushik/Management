@@ -67,6 +67,8 @@ export function roomsOf<T extends Roomed>(passengers: T[]) {
   for (const p of passengers) if (p.roomNumber) rooms.set(p.roomNumber, [...(rooms.get(p.roomNumber) ?? []), p]);
   return Array.from(rooms, ([number, guests]) => {
     const type = guests[0].roomType ?? "Quad";
-    return { number, type, guests, size: ROOM_SIZES[type] ?? guests.length };
+    const size = ROOM_SIZES[type] ?? guests.length;
+    // More people than the room is made for is allowed (an extra bed, a child). It is only pointed out.
+    return { number, type, guests, size, extra: Math.max(0, guests.length - size) };
   }).sort((a, b) => a.number - b.number);
 }

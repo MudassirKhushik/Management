@@ -8,6 +8,11 @@ import { isPlan, PLANS } from "@/src/lib/plans";
 import { DeleteAgencyDialog } from "@/src/components/admin/DeleteAgencyDialog";
 
 const BRAND = "#D2232A";
+const CELL =
+  "px-4 py-3 max-lg:flex max-lg:items-center max-lg:justify-between max-lg:gap-4 max-lg:px-0 max-lg:py-1.5";
+
+// The column's name, for the cards on a phone.
+const Label = ({ children }: { children: string }) => <span className="shrink-0 text-gray-600 lg:hidden">{children}</span>;
 
 type Agency = {
   id: string;
@@ -68,18 +73,13 @@ function IconButton({
   children: React.ReactNode;
   title: string;
 }) {
-  const cls = "w-9 h-9 flex items-center justify-center rounded-lg text-gray-400 transition-colors hover:text-white";
-  const inner = (
-    <span
-      className={cls}
-      onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = BRAND)}
-      onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = "transparent")}
-      title={title}
-    >
-      {children}
-    </span>
+  const cls =
+    "flex size-11 items-center justify-center rounded-lg text-gray-600 transition-colors hover:bg-[#D2232A] hover:text-white lg:size-9";
+  return href ? (
+    <Link href={href} className={cls} title={title} aria-label={title}>{children}</Link>
+  ) : (
+    <button type="button" onClick={onClick} className={cls} title={title} aria-label={title}>{children}</button>
   );
-  return href ? <Link href={href}>{inner}</Link> : <button type="button" onClick={onClick}>{inner}</button>;
 }
 
 // Colored by current state (green = on, gray = off) rather than swapping
@@ -100,8 +100,9 @@ function IconToggle({
       type="button"
       onClick={onClick}
       title={title}
-      className={`w-9 h-9 flex items-center justify-center rounded-lg transition-colors ${
-        on ? "bg-emerald-50 text-emerald-600 hover:bg-emerald-100" : "bg-gray-100 text-gray-400 hover:bg-gray-200"
+      aria-label={title}
+      className={`size-11 lg:size-9 flex items-center justify-center rounded-lg transition-colors ${
+        on ? "bg-emerald-50 text-emerald-600 hover:bg-emerald-100" : "bg-gray-100 text-gray-500 hover:bg-gray-200"
       }`}
     >
       {icon}
@@ -179,9 +180,10 @@ export default function AdminAgenciesPage() {
       {loading ? (
         <p className="text-gray-400">Loading...</p>
       ) : (
-        <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead>
+        <div className="lg:overflow-x-auto lg:rounded-2xl lg:border lg:border-gray-100 lg:bg-white lg:shadow-sm">
+          {/* Below lg every agency is a card: the cells are laid out as lines with their own names. */}
+          <table className="w-full text-sm max-lg:block">
+            <thead className="max-lg:hidden">
               <tr className="border-b border-gray-100 text-left">
                 <th className="px-4 py-3 font-semibold text-xs uppercase tracking-wide text-gray-500">Name</th>
                 <th className="px-4 py-3 font-semibold text-xs uppercase tracking-wide text-gray-500">Slug</th>
@@ -193,16 +195,20 @@ export default function AdminAgenciesPage() {
                 <th className="px-4 py-3 font-semibold text-xs uppercase tracking-wide text-gray-500">Actions</th>
               </tr>
             </thead>
-            <tbody>
+            <tbody className="max-lg:grid max-lg:gap-4 md:max-lg:grid-cols-2">
               {filtered.map((a) => (
-                <tr key={a.id} className="border-b border-gray-50 hover:bg-gray-50/50 transition-colors">
-                  <td className="px-4 py-3 font-medium text-[#121212]">{a.name}</td>
-                  <td className="px-4 py-3 text-gray-600">
-                    /{a.slug}
-                    {a.customDomain && <p className="text-xs text-gray-500 mt-0.5">{a.customDomain}</p>}
+                <tr key={a.id} className="border-b border-gray-50 transition-colors max-lg:block max-lg:rounded-2xl max-lg:border max-lg:border-gray-200 max-lg:bg-white max-lg:p-4 lg:hover:bg-gray-50/50">
+                  <td className="px-4 py-3 font-medium text-[#121212] max-lg:block max-lg:px-0 max-lg:pb-2 max-lg:pt-0 max-lg:text-lg max-lg:font-bold">{a.name}</td>
+                  <td className={`${CELL} text-gray-600`}>
+                    <Label>Website</Label>
+                    <div className="min-w-0 break-words max-lg:text-right">
+                      /{a.slug}
+                      {a.customDomain && <p className="mt-0.5 text-xs text-gray-600">{a.customDomain}</p>}
+                    </div>
                   </td>
-                  <td className="px-4 py-3 text-gray-600">{a.users[0]?.email || "—"}</td>
-                  <td className="px-4 py-3">
+                  <td className={`${CELL} text-gray-600`}><Label>Login</Label><span className="min-w-0 break-all max-lg:text-right">{a.users[0]?.email || "—"}</span></td>
+                  <td className={CELL}>
+                    <Label>Account</Label>
                     <span
                       className={`text-xs font-semibold rounded-full border px-2.5 py-1 ${
                         a.isActive
@@ -213,11 +219,13 @@ export default function AdminAgenciesPage() {
                       {a.isActive ? "Active" : "Locked"}
                     </span>
                   </td>
-                  <td className="px-4 py-3 font-medium text-[#121212]">{isPlan(a.plan) ? PLANS[a.plan].name : a.plan}</td>
-                  <td className="px-4 py-3">
+                  <td className={`${CELL} font-medium text-[#121212]`}><Label>Plan</Label>{isPlan(a.plan) ? PLANS[a.plan].name : a.plan}</td>
+                  <td className={CELL}>
+                    <Label>Subscription</Label>
                     <SubscriptionBadge dueAt={a.subscriptionDueAt} />
                   </td>
-                  <td className="px-4 py-3">
+                  <td className={CELL}>
+                    <Label>Public site</Label>
                     <span
                       className={`text-xs font-semibold rounded-full border px-2.5 py-1 ${
                         a.publicSiteEnabled
@@ -228,12 +236,12 @@ export default function AdminAgenciesPage() {
                       {a.publicSiteEnabled ? "On" : "Off"}
                     </span>
                   </td>
-                  <td className="px-4 py-3">
-                    <div className="flex items-center gap-1">
+                  <td className="px-4 py-3 max-lg:mt-2 max-lg:block max-lg:border-t max-lg:border-gray-100 max-lg:px-0 max-lg:pb-0">
+                    <div className="flex items-center gap-1 max-lg:justify-between">
                       <button
                         type="button"
                         onClick={() => setPayFor(a)}
-                        className="whitespace-nowrap rounded-lg border border-gray-200 px-3 py-2 text-xs font-semibold hover:bg-gray-50"
+                        className="whitespace-nowrap rounded-lg border border-gray-200 px-3 py-2 text-xs font-semibold hover:bg-gray-50 max-lg:px-4 max-lg:py-3 max-lg:text-sm"
                       >
                         Mark paid
                       </button>
@@ -260,8 +268,8 @@ export default function AdminAgenciesPage() {
                 </tr>
               ))}
               {filtered.length === 0 && (
-                <tr>
-                  <td colSpan={8} className="px-4 py-10 text-center text-gray-400">
+                <tr className="max-lg:block">
+                  <td colSpan={8} className="px-4 py-10 text-center text-gray-500 max-lg:block">
                     {search ? "No matches." : "No agencies yet."}
                   </td>
                 </tr>

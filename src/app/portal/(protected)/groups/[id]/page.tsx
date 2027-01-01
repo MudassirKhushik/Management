@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { GroupForm } from "@/src/components/groups/GroupForm";
 import { Passengers } from "@/src/components/groups/Passengers";
 import { Panel } from "@/src/components/portal/Panel";
-import { PageBody, PageHeader, primaryButton, secondaryButton } from "@/src/components/portal/ui";
+import { Badge, PageBody, PageHeader, primaryButton, secondaryButton } from "@/src/components/portal/ui";
 import { passportTooShort, roomsOf, type Stay } from "@/src/lib/groups";
 import { prisma } from "@/src/lib/prisma";
 import { shortDate } from "@/src/lib/reportDates";
@@ -34,6 +34,7 @@ export default async function GroupPage({ params }: { params: Promise<{ id: stri
         passengers={group.passengers.map((p) => ({
           id: p.id, name: p.name, age: p.age, passportNumber: p.passportNumber, visaStatus: p.visaStatus,
           roomNumber: p.roomNumber, roomType: p.roomType,
+          roomExtra: rooms.find((r) => r.number === p.roomNumber)?.extra ?? 0,
           passportExpiry: p.passportExpiry ? toDay(p.passportExpiry) : "",
           tooShort: passportTooShort(p.passportExpiry, group.departOn),
         }))}
@@ -45,7 +46,7 @@ export default async function GroupPage({ params }: { params: Promise<{ id: stri
               <li key={r.number} className="rounded-lg bg-paper p-4 text-sm">
                 <p className="flex justify-between font-semibold text-ink">
                   Room {r.number}, {r.type}
-                  <span className={r.guests.length > r.size ? "text-red-700" : "font-normal text-gray-600"}>{r.guests.length} of {r.size}</span>
+                  {r.extra > 0 ? <Badge tone="warn">{r.guests.length} people, {r.extra} extra</Badge> : <span className="font-normal text-gray-600">{r.guests.length} of {r.size}</span>}
                 </p>
                 <p className="mt-1 text-gray-700">{r.guests.map((g) => g.name).join(", ")}</p>
               </li>

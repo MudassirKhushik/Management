@@ -123,7 +123,7 @@ export default async function PortalLayout({ children }: { children: React.React
         >
           <PortalHeader><MessagesLink /></PortalHeader>
           {subscription.status === "warning" && (
-            <div role="alert" className="bg-red-600 text-white text-sm font-medium px-4 py-3 text-center">
+            <div role="alert" className="bg-brand text-white text-sm font-medium px-4 py-3 text-center">
               Your subscription payment is overdue.{" "}
               {subscription.daysLeft === 1
                 ? "Login will be paused after today."

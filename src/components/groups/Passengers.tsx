@@ -13,6 +13,7 @@ import { sendJson } from "@/src/lib/sendJson";
 export type PassengerRow = {
   id: string; name: string; age: number | null; passportNumber: string; passportExpiry: string; tooShort: boolean;
   visaStatus: string; roomNumber: number | null; roomType: string | null;
+  roomExtra: number; // people more than the room type is for
 };
 
 export function Passengers({ groupId, passengers }: { groupId: string; passengers: PassengerRow[] }) {
@@ -97,7 +98,7 @@ export function Passengers({ groupId, passengers }: { groupId: string; passenger
                   <td>{p.passportNumber}</td>
                   <td className={p.tooShort ? "font-semibold text-red-700" : ""}>{formatDateDDMMYYYY(p.passportExpiry)}</td>
                   <td>{p.visaStatus}</td>
-                  <td>{p.roomNumber ? `Room ${p.roomNumber}, ${p.roomType}` : <span className="text-gray-600">None</span>}</td>
+                  <td>{p.roomNumber ? `Room ${p.roomNumber}, ${p.roomType}` : <span className="text-gray-600">None</span>}{p.roomExtra > 0 && <span className="block text-xs font-medium text-amber-800">{p.roomExtra} extra in this room</span>}</td>
                   <td>
                     <div className="-my-1 flex justify-end">
                       <IconAction label={`Edit ${p.name}`} onClick={() => setEditing(p)}><IconEdit /></IconAction>

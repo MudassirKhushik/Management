@@ -43,10 +43,13 @@ export function RoomingListDocument({ group, agency, stay }: { group: Group; age
     ? [["Hotel", [stay.hotel, stay.city].filter(Boolean).join(", ")], ["Check-in", shortDate(stay.checkIn)], ["Check-out", shortDate(stay.checkOut)], ["Nights", String(calculateNights(stay.checkIn, stay.checkOut))]]
     : [["Group", group.name], ["Departure", shortDate(toDay(group.departOn))], ["Return", shortDate(toDay(group.returnOn))]];
 
-  const roomRow = (key: string, name: string, type: string, guests: Passenger[]) => (
+  const roomRow = (key: string, name: string, type: string, guests: Passenger[], extra = 0) => (
     <View key={key} style={sheet.row} wrap={false}>
       <Text style={[sheet.bold, { flex: widths[0], color: accentOf(agency) }]}>{name}</Text>
-      <Text style={{ flex: widths[1] }}>{type}</Text>
+      <View style={{ flex: widths[1] }}>
+        <Text>{type}</Text>
+        {extra > 0 && <Text style={{ fontSize: 9, marginTop: 2 }}>+{extra} extra</Text>}
+      </View>
       <View style={{ flex: widths[2] + widths[3] }}>
         {guests.map((g, i) => (
           <View key={i} style={{ flexDirection: "row", marginBottom: 3 }}>
@@ -62,7 +65,7 @@ export function RoomingListDocument({ group, agency, stay }: { group: Group; age
     <Sheet agency={agency} title="Rooming list" under={[shortDate(todayInPakistan())]}>
       <Facts items={facts} />
       <Head agency={agency}><Cells widths={widths} values={["Room", "Type", "Guests", "Passport"]} /></Head>
-      {rooms.map((r) => roomRow(String(r.number), `Room ${r.number}`, r.type, r.guests))}
+      {rooms.map((r) => roomRow(String(r.number), `Room ${r.number}`, r.type, r.guests, r.extra))}
       {without.length > 0 && roomRow("none", "No room yet", "", without)}
       <View wrap={false} style={{ marginTop: 18 }}>
         <Facts items={[["Guests", String(group.passengers.length)], ["Rooms", String(rooms.length)], ...Array.from(types, ([type, n]) => [`${type} rooms`, String(n)] as [string, string])]} />
